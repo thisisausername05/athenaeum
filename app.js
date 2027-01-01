@@ -1,6 +1,7 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Library (v3.0)
-   Fable × Dark Academia UI + Realistic Shelf + Cloud Sync
+   THE ATHENAEUM — Personal Library (v4.0)
+   Fable-Inspired Home + Light/Dark + Seamless Shelf +
+   Auto Web Covers + Discover Suggestions + Firebase Sync
    ========================================================= */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -43,7 +44,7 @@ const SPINE_PALETTE = [
   '#3b2334', '#493527', '#1e302c', '#5a2b24'
 ];
 
-// Studio-lit Realistic Dark Academia Shelf Objects
+// Realistic Study Objects
 const DECOR_CATALOG = {
   candle: {
     name: 'Beeswax Taper',
@@ -55,21 +56,16 @@ const DECOR_CATALOG = {
           <stop offset="100%" stop-color="#e88a2a" stop-opacity="0"/>
         </radialGradient>
         <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#5c421c"/>
-          <stop offset="32%" stop-color="#d6b066"/>
-          <stop offset="55%" stop-color="#f2d694"/>
-          <stop offset="82%" stop-color="#8b662b"/>
-          <stop offset="100%" stop-color="#453013"/>
+          <stop offset="0%" stop-color="#5c421c"/><stop offset="32%" stop-color="#d6b066"/>
+          <stop offset="55%" stop-color="#f2d694"/><stop offset="82%" stop-color="#8b662b"/><stop offset="100%" stop-color="#453013"/>
         </linearGradient>
         <linearGradient id="wax" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#b89f78"/>
-          <stop offset="32%" stop-color="#f2e6cf"/>
-          <stop offset="70%" stop-color="#dfd0b2"/>
-          <stop offset="100%" stop-color="#8f7856"/>
+          <stop offset="0%" stop-color="#b89f78"/><stop offset="32%" stop-color="#f2e6cf"/>
+          <stop offset="70%" stop-color="#dfd0b2"/><stop offset="100%" stop-color="#8f7856"/>
         </linearGradient>
       </defs>
       <circle class="candle-halo" cx="29" cy="28" r="27" fill="url(#cHalo)"/>
-      <ellipse cx="29" cy="123" rx="19" ry="3" fill="rgba(0,0,0,0.65)"/>
+      <ellipse cx="29" cy="123" rx="19" ry="3" fill="rgba(0,0,0,0.58)"/>
       <path d="M12 121 C12 116 19 114 29 114 C39 114 46 116 46 121 C46 123 39 124 29 124 C19 124 12 123 12 121Z" fill="url(#brass)"/>
       <path d="M25 96 H33 L36 115 H22 Z" fill="url(#brass)"/>
       <ellipse cx="29" cy="96" rx="11" ry="3" fill="url(#brass)"/>
@@ -87,21 +83,17 @@ const DECOR_CATALOG = {
     svg: `<svg width="82" height="122" viewBox="0 0 82 122" fill="none">
       <defs>
         <linearGradient id="terra" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#592c1b"/>
-          <stop offset="30%" stop-color="#a85c3d"/>
-          <stop offset="68%" stop-color="#87452b"/>
-          <stop offset="100%" stop-color="#452113"/>
+          <stop offset="0%" stop-color="#592c1b"/><stop offset="30%" stop-color="#a85c3d"/>
+          <stop offset="68%" stop-color="#87452b"/><stop offset="100%" stop-color="#452113"/>
         </linearGradient>
         <linearGradient id="leafHi" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#6ca378"/>
-          <stop offset="100%" stop-color="#2c4f37"/>
+          <stop offset="0%" stop-color="#6ca378"/><stop offset="100%" stop-color="#2c4f37"/>
         </linearGradient>
         <linearGradient id="leafLo" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#487554"/>
-          <stop offset="100%" stop-color="#1d3625"/>
+          <stop offset="0%" stop-color="#487554"/><stop offset="100%" stop-color="#1d3625"/>
         </linearGradient>
       </defs>
-      <ellipse cx="41" cy="119" rx="22" ry="3.5" fill="rgba(0,0,0,0.68)"/>
+      <ellipse cx="41" cy="119" rx="22" ry="3.5" fill="rgba(0,0,0,0.6)"/>
       <path d="M22 76 L28 118 H54 L60 76 Z" fill="url(#terra)"/>
       <rect x="18" y="69" width="46" height="9" rx="3" fill="url(#terra)"/>
       <ellipse cx="41" cy="70" rx="20" ry="3" fill="#2b1b12"/>
@@ -134,17 +126,14 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#5e4934"/><stop offset="50%" stop-color="#423222"/><stop offset="100%" stop-color="#291e14"/>
         </linearGradient>
       </defs>
-      <ellipse cx="56" cy="69" rx="52" ry="3" fill="rgba(0,0,0,0.72)"/>
-      <!-- Bottom large book -->
+      <ellipse cx="56" cy="69" rx="52" ry="3" fill="rgba(0,0,0,0.65)"/>
       <rect x="6" y="48" width="100" height="20" rx="3" fill="url(#bk1)"/>
       <rect x="18" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
       <rect x="92" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
-      <!-- Middle book -->
       <rect x="13" y="29" width="88" height="19" rx="3" fill="url(#bk2)"/>
       <rect x="26" y="29" width="2" height="19" fill="rgba(226,192,128,0.45)"/>
       <rect x="86" y="29" width="2" height="19" fill="rgba(226,192,128,0.45)"/>
       <rect x="44" y="36" width="26" height="4" rx="1" fill="rgba(235,215,175,0.35)"/>
-      <!-- Top book -->
       <rect x="20" y="13" width="74" height="16" rx="2.5" fill="url(#bk3)"/>
       <rect x="30" y="13" width="1.5" height="16" fill="rgba(226,192,128,0.5)"/>
       <rect x="82" y="13" width="1.5" height="16" fill="rgba(226,192,128,0.5)"/>
@@ -155,30 +144,22 @@ const DECOR_CATALOG = {
     svg: `<svg width="56" height="118" viewBox="0 0 56 118" fill="none">
       <defs>
         <linearGradient id="amberG" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#3b1b08"/>
-          <stop offset="28%" stop-color="#a85619"/>
-          <stop offset="52%" stop-color="#d47b2a"/>
-          <stop offset="82%" stop-color="#6b320d"/>
-          <stop offset="100%" stop-color="#2b1204"/>
+          <stop offset="0%" stop-color="#3b1b08"/><stop offset="28%" stop-color="#a85619"/>
+          <stop offset="52%" stop-color="#d47b2a"/><stop offset="82%" stop-color="#6b320d"/><stop offset="100%" stop-color="#2b1204"/>
         </linearGradient>
       </defs>
-      <ellipse cx="28" cy="115" rx="18" ry="3" fill="rgba(0,0,0,0.68)"/>
-      <!-- Dried botanical stem -->
+      <ellipse cx="28" cy="115" rx="18" ry="3" fill="rgba(0,0,0,0.6)"/>
       <path d="M28 56 C27 36 22 22 17 10" stroke="#7d6448" stroke-width="1.4" fill="none"/>
       <path d="M28 56 C30 38 35 26 40 14" stroke="#7d6448" stroke-width="1.4" fill="none"/>
       <ellipse cx="17" cy="12" rx="4" ry="7" transform="rotate(-18 17 12)" fill="#c9b18b" opacity="0.85"/>
       <ellipse cx="21" cy="24" rx="3.5" ry="6" transform="rotate(-24 21 24)" fill="#b89d76" opacity="0.8"/>
       <ellipse cx="39" cy="16" rx="4" ry="6.5" transform="rotate(20 39 16)" fill="#c9b18b" opacity="0.85"/>
       <ellipse cx="34" cy="28" rx="3.5" ry="5.5" transform="rotate(24 34 28)" fill="#b89d76" opacity="0.8"/>
-      <!-- Bottle -->
       <path d="M22 50 H34 V62 C41 66 44 72 44 80 V112 C44 114 42 115 39 115 H17 C14 115 12 114 12 112 V80 C12 72 15 66 22 62 Z" fill="url(#amberG)"/>
       <rect x="20" y="46" width="16" height="5" rx="2" fill="#8c4514"/>
-      <!-- Vintage paper label -->
       <rect x="16" y="80" width="24" height="20" rx="1.5" fill="#e8dcc4" opacity="0.86"/>
       <line x1="20" y1="86" x2="36" y2="86" stroke="#473525" stroke-width="1.2"/>
       <line x1="22" y1="91" x2="34" y2="91" stroke="#6b5642" stroke-width="1"/>
-      <line x1="24" y1="95" x2="32" y2="95" stroke="#6b5642" stroke-width="0.9"/>
-      <!-- Glass highlight -->
       <rect x="17" y="72" width="3" height="36" rx="1.5" fill="rgba(255,235,200,0.28)"/>
     </svg>`
   },
@@ -187,21 +168,15 @@ const DECOR_CATALOG = {
     svg: `<svg width="68" height="74" viewBox="0 0 68 74" fill="none">
       <defs>
         <linearGradient id="porc" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#a89c8a"/>
-          <stop offset="32%" stop-color="#f7f0e4"/>
-          <stop offset="72%" stop-color="#dfd4c0"/>
-          <stop offset="100%" stop-color="#8c8070"/>
+          <stop offset="0%" stop-color="#a89c8a"/><stop offset="32%" stop-color="#f7f0e4"/>
+          <stop offset="72%" stop-color="#dfd4c0"/><stop offset="100%" stop-color="#8c8070"/>
         </linearGradient>
       </defs>
-      <ellipse cx="32" cy="71" rx="27" ry="3" fill="rgba(0,0,0,0.65)"/>
-      <!-- Soft steam wisps -->
+      <ellipse cx="32" cy="71" rx="27" ry="3" fill="rgba(0,0,0,0.58)"/>
       <path d="M26 24 C24 18 29 14 27 8" stroke="rgba(255,245,230,0.28)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
       <path d="M36 22 C38 16 33 12 35 6" stroke="rgba(255,245,230,0.22)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-      <!-- Saucer -->
       <ellipse cx="32" cy="67" rx="26" ry="4.5" fill="url(#porc)"/>
-      <!-- Handle -->
       <path d="M49 38 C59 38 59 56 47 56" stroke="#d9ccb8" stroke-width="3.5" fill="none"/>
-      <!-- Cup -->
       <path d="M13 33 H51 L46 65 C46 67 18 67 18 65 Z" fill="url(#porc)"/>
       <rect x="14" y="36" width="36" height="2" fill="#c8a25a"/>
       <ellipse cx="32" cy="33" rx="19" ry="3" fill="#2e1b12"/>
@@ -215,7 +190,7 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#573e1a"/><stop offset="35%" stop-color="#deb86f"/><stop offset="75%" stop-color="#967032"/><stop offset="100%" stop-color="#452f12"/>
         </linearGradient>
       </defs>
-      <ellipse cx="28" cy="111" rx="21" ry="3" fill="rgba(0,0,0,0.68)"/>
+      <ellipse cx="28" cy="111" rx="21" ry="3" fill="rgba(0,0,0,0.6)"/>
       <rect x="8" y="14" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
       <rect x="8" y="102" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
       <rect x="12" y="21" width="2.8" height="81" fill="url(#hgBrass)"/>
@@ -225,7 +200,6 @@ const DECOR_CATALOG = {
       <path d="M20 38 H36 C34 49 29 54 28 59 C27 54 22 49 20 38 Z" fill="#d9ba82"/>
       <path d="M18 100 H38 L28 84 Z" fill="#d9ba82"/>
       <line x1="28" y1="60" x2="28" y2="85" stroke="#e8cf9b" stroke-width="1" stroke-dasharray="2 2"/>
-      <path d="M20 26 C20 38 23 44 25 48" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-linecap="round"/>
     </svg>`
   },
   globe: {
@@ -233,22 +207,19 @@ const DECOR_CATALOG = {
     svg: `<svg width="78" height="118" viewBox="0 0 78 118" fill="none">
       <defs>
         <radialGradient id="gSphere" cx="35%" cy="32%" r="65%">
-          <stop offset="0%" stop-color="#58786a"/>
-          <stop offset="60%" stop-color="#2c4239"/>
-          <stop offset="100%" stop-color="#14211c"/>
+          <stop offset="0%" stop-color="#58786a"/><stop offset="60%" stop-color="#2c4239"/><stop offset="100%" stop-color="#14211c"/>
         </radialGradient>
         <linearGradient id="gWood" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stop-color="#2b170c"/><stop offset="40%" stop-color="#6b3e24"/><stop offset="100%" stop-color="#211108"/>
         </linearGradient>
       </defs>
-      <ellipse cx="39" cy="115" rx="20" ry="3.2" fill="rgba(0,0,0,0.7)"/>
+      <ellipse cx="39" cy="115" rx="20" ry="3.2" fill="rgba(0,0,0,0.62)"/>
       <path d="M21 113 C21 107 28 105 39 105 C50 105 57 107 57 113 Z" fill="url(#gWood)"/>
       <rect x="35.5" y="88" width="7" height="19" fill="url(#gWood)"/>
       <path d="M24 20 A31 31 0 1 1 24 82" stroke="#c8a25a" stroke-width="3.2" fill="none"/>
       <circle cx="39" cy="51" r="25" fill="url(#gSphere)" stroke="rgba(202,164,106,0.5)" stroke-width="1.2"/>
       <path d="M24 44 Q34 34 45 45 Q51 54 41 64 Q28 62 24 44Z" fill="#c7ad78" opacity="0.72"/>
       <path d="M47 35 Q55 39 58 49 Q52 52 47 44Z" fill="#c7ad78" opacity="0.65"/>
-      <circle cx="31" cy="40" r="9" fill="rgba(255,248,230,0.1)"/>
     </svg>`
   }
 };
@@ -274,6 +245,9 @@ const state = {
   catStatusFilter: 'all',
   arrangeMode: false,
   currentDiscoverBook: null,
+  discoverCache: {},
+  activeSubject: 'dark_academia',
+  coverBackfillAttempted: new Set(),
   crop: {
     img: null,
     rotation: 0,
@@ -283,6 +257,26 @@ const state = {
     startCorners: null
   }
 };
+
+/* ==================== LIGHT / DARK THEME ==================== */
+function initTheme() {
+  const saved = localStorage.getItem('athenaeum_theme');
+  const preferred = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  applyTheme(preferred);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('athenaeum_theme', theme);
+  const sun = document.getElementById('iconSun');
+  const moon = document.getElementById('iconMoon');
+  if (sun && moon) {
+    sun.classList.toggle('hidden', theme === 'light');
+    moon.classList.toggle('hidden', theme === 'dark');
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4efe6' : '#110e0c');
+}
 
 /* ==================== LOCAL INDEXEDDB STORAGE ==================== */
 let db = null;
@@ -367,6 +361,7 @@ async function saveDecorRecord(decor) {
     const exists = state.decorations.some(d => d.id === decor.id);
     state.decorations = exists ? state.decorations.map(d => (d.id === decor.id ? decor : d)) : [...state.decorations, decor];
     renderBookshelf();
+    renderHomeShelfPeek();
   }
 }
 
@@ -377,6 +372,7 @@ async function deleteDecorRecord(id) {
     await dbDelete('decorations', id);
     state.decorations = state.decorations.filter(d => d.id !== id);
     renderBookshelf();
+    renderHomeShelfPeek();
   }
 }
 
@@ -387,6 +383,36 @@ async function saveYearlyGoal(num) {
   } else {
     await dbPut('settings', { key: 'yearlyGoal', value: num });
     renderGoalRibbon();
+  }
+}
+
+/* ==================== AUTO-FETCH BOOK COVERS FROM WEB ==================== */
+async function fetchWebCoverForBook(title, author) {
+  if (!title) return '';
+  try {
+    const params = new URLSearchParams({ title, limit: '3' });
+    if (author && author.toLowerCase() !== 'unknown') params.set('author', author);
+    const res = await fetch(`https://openlibrary.org/search.json?${params.toString()}`);
+    if (!res.ok) return '';
+    const data = await res.json();
+    const match = (data.docs || []).find(d => d.cover_i);
+    return match ? `https://covers.openlibrary.org/b/id/${match.cover_i}-L.jpg` : '';
+  } catch {
+    return '';
+  }
+}
+
+async function backfillMissingCovers() {
+  const candidates = state.books.filter(
+    b => !b.coverUrl && !b.coverChecked && b.title && !state.coverBackfillAttempted.has(b.id)
+  ).slice(0, 6);
+
+  for (const book of candidates) {
+    state.coverBackfillAttempted.add(book.id);
+    const foundUrl = await fetchWebCoverForBook(book.title, book.author);
+    const updated = { ...book, coverChecked: true };
+    if (foundUrl) updated.coverUrl = foundUrl;
+    await saveBookRecord(updated);
   }
 }
 
@@ -403,11 +429,13 @@ function startCloudSync(user) {
   const unsubBooks = onSnapshot(collection(fsDb, 'users', uidStr, 'books'), (snap) => {
     state.books = snap.docs.map(d => d.data());
     renderAll();
+    backfillMissingCovers();
   });
 
   const unsubDecors = onSnapshot(collection(fsDb, 'users', uidStr, 'decorations'), (snap) => {
     state.decorations = snap.docs.map(d => d.data());
     renderBookshelf();
+    renderHomeShelfPeek();
   });
 
   const unsubSettings = onSnapshot(doc(fsDb, 'users', uidStr, 'meta', 'settings'), (snap) => {
@@ -437,6 +465,7 @@ async function loadLocalData() {
     state.decorations.push(starter1, starter2);
   }
   renderAll();
+  backfillMissingCovers();
 }
 
 async function checkLocalMigrationBanner() {
@@ -444,7 +473,6 @@ async function checkLocalMigrationBanner() {
   const localDecors = await dbGetAll('decorations');
   const box = document.getElementById('localMigrateBox');
   const countEl = document.getElementById('localMigrateCount');
-
   if (localBooks.length > 0 || localDecors.length > 0) {
     countEl.textContent = `${localBooks.length} book(s) and ${localDecors.length} object(s)`;
     box.classList.remove('hidden');
@@ -457,7 +485,6 @@ async function handleMigrateLocalToCloud() {
   if (!state.user) return;
   const statusEl = document.getElementById('migrateStatus');
   statusEl.textContent = 'Uploading to your cloud library...';
-
   try {
     const localBooks = await dbGetAll('books');
     const localDecors = await dbGetAll('decorations');
@@ -522,10 +549,13 @@ function nextShelfOrder() {
 
 /* ==================== INITIALIZATION ==================== */
 async function init() {
+  initTheme();
+  renderHomeGreeting();
   await openDB();
   bindEvents();
   buildStarPicker();
   buildDecorPicker();
+  loadDiscoverSubject('dark_academia');
 
   onAuthStateChanged(auth, async (user) => {
     state.user = user || null;
@@ -538,9 +568,23 @@ async function init() {
   });
 }
 
+function renderHomeGreeting() {
+  const hr = new Date().getHours();
+  const part = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const greetingEl = document.getElementById('homeGreeting');
+  if (greetingEl) greetingEl.innerHTML = `${part}, <em>Reader</em>`;
+
+  const dateEl = document.getElementById('homeDateLabel');
+  if (dateEl) {
+    const formatted = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    dateEl.textContent = formatted;
+  }
+}
+
 function renderAll() {
   renderGoalRibbon();
   renderCurrentlyReading();
+  renderHomeShelfPeek();
   renderBookshelf();
   renderCatalogue();
   renderStatsView();
@@ -552,7 +596,8 @@ function switchView(viewName) {
     b.classList.toggle('active', b.dataset.view === viewName);
   });
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById(`view-${viewName}`).classList.add('active');
+  const target = document.getElementById(`view-${viewName}`);
+  if (target) target.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -561,8 +606,18 @@ function bindEvents() {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
+  document.querySelectorAll('[data-goto]').forEach(el => {
+    el.addEventListener('click', () => switchView(el.dataset.goto));
+  });
+
   document.querySelectorAll('[data-close]').forEach(el => {
     el.addEventListener('click', () => closeModal(el.dataset.close));
+  });
+
+  // Theme Toggle
+  document.getElementById('btnThemeToggle').addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 
   // Auth modal
@@ -673,8 +728,19 @@ function bindEvents() {
   document.getElementById('btnApplyCrop').addEventListener('click', applyCroppedSpine);
   bindCanvasDrag();
 
-  // Discover
+  // Discover Search & Suggestions
   document.getElementById('discoverForm').addEventListener('submit', handleDiscoverSearch);
+  document.getElementById('btnClearDiscover').addEventListener('click', () => {
+    document.getElementById('discoverInput').value = '';
+    document.getElementById('discoverSearchArea').classList.add('hidden');
+    document.getElementById('discoverSuggestionsArea').classList.remove('hidden');
+  });
+  document.querySelectorAll('[data-subject]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('[data-subject]').forEach(c => c.classList.toggle('active', c === chip));
+      loadDiscoverSubject(chip.dataset.subject);
+    });
+  });
   document.querySelectorAll('[data-add-status]').forEach(btn => {
     btn.addEventListener('click', () => addDiscoverBook(btn.dataset.addStatus));
   });
@@ -696,11 +762,10 @@ function setAuthMode(mode) {
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-/* ==================== GOAL RING & CURRENTLY READING ==================== */
+/* ==================== GOAL RING, CURRENTLY READING & HOME PEEK ==================== */
 function getYearlyStats() {
   let booksThisYear = 0;
   let pagesThisYear = 0;
-
   state.books.forEach(b => {
     const finishYear = b.dateFinished ? new Date(b.dateFinished + 'T00:00:00').getFullYear() : null;
     if (b.status === 'finished' && finishYear === CURRENT_YEAR) {
@@ -731,15 +796,13 @@ function renderGoalRibbon() {
 
 function renderCurrentlyReading() {
   const reading = state.books.filter(b => b.status === 'reading');
-  const section = document.getElementById('currentlyReadingSection');
   const list = document.getElementById('currentlyReadingList');
 
   if (!reading.length) {
-    section.classList.add('hidden');
+    list.innerHTML = `<p class="muted-copy sm" style="margin:0.35rem 0">Nothing on your desk right now — mark any book as <strong>Currently Reading</strong> to track pages here.</p>`;
     return;
   }
 
-  section.classList.remove('hidden');
   list.innerHTML = reading.map(b => {
     const total = Math.max(1, Number(b.totalPages) || 1);
     const cur = Math.min(total, Number(b.currentPage) || 0);
@@ -784,7 +847,41 @@ function renderCurrentlyReading() {
   });
 }
 
-/* ==================== REALISTIC BOOKSHELF ==================== */
+function renderHomeShelfPeek() {
+  const peek = document.getElementById('homeShelfPeek');
+  if (!peek) return;
+  const combined = [
+    ...state.books.map(b => ({ kind: 'book', item: b, order: b.shelfOrder || 0 })),
+    ...state.decorations.map(d => ({ kind: 'decor', item: d, order: d.shelfOrder || 0 }))
+  ].sort((a, b) => a.order - b.order).slice(0, 14);
+
+  if (!combined.length) {
+    peek.innerHTML = `<div class="shelf-empty-note" style="padding:2.2rem 1rem">Tap to open your empty bookcase and add your first volume.</div>`;
+    return;
+  }
+
+  peek.innerHTML = combined.map(entry => {
+    if (entry.kind === 'decor') {
+      if (entry.item.customImage) {
+        return `<div class="decor-item custom-photo" style="transform:scale(0.68);transform-origin:bottom center;"><img src="${entry.item.customImage}" alt="" /></div>`;
+      }
+      const def = DECOR_CATALOG[entry.item.type] || DECOR_CATALOG.candle;
+      return `<div class="decor-item" style="transform:scale(0.68);transform-origin:bottom center;">${def.svg}</div>`;
+    }
+    const b = entry.item;
+    const h = 112 + (((b.title || '').length * 11) % 24);
+    if (b.spineData) {
+      return `<div class="book-spine has-photo" style="height:${h}px;"><img src="${b.spineData}" alt="${esc(b.title)}" /></div>`;
+    }
+    const w = Math.max(22, Math.min(38, Math.round(18 + (Number(b.totalPages) || 260) / 26)));
+    return `
+      <div class="book-spine" style="width:${w}px;height:${h}px;background-color:${esc(b.spineColor || '#4c2323')};">
+        <span class="auto-spine-text" style="font-size:0.7rem;padding:10px 2px;">${esc(b.title)}</span>
+      </div>`;
+  }).join('');
+}
+
+/* ==================== SEAMLESS BOOKSHELF ==================== */
 function renderBookshelf() {
   const bookcase = document.getElementById('bookcase');
   const filter = state.shelfFilter;
@@ -804,7 +901,7 @@ function renderBookshelf() {
     bookcase.innerHTML = `
       <div class="shelf-row">
         <div class="shelf-items">
-          <div class="shelf-empty-note">Your bookcase awaits its first volume. Tap “+ Add” or search in Discover.</div>
+          <div class="shelf-empty-note">Your bookcase awaits its first volume. Tap “+ Add” or browse Discover.</div>
         </div>
       </div>
       <div class="shelf-plank"></div>
@@ -953,9 +1050,7 @@ function handleCustomDecorUpload(e) {
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = async () => {
-      // Resize cleanly while preserving PNG/WebP transparency
-      const maxH = 240;
-      const maxW = 220;
+      const maxH = 240, maxW = 220;
       const scale = Math.min(1, maxH / img.height, maxW / img.width);
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -963,9 +1058,7 @@ function handleCustomDecorUpload(e) {
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
 
       let dataUrl = canvas.toDataURL('image/webp', 0.85);
-      if (!dataUrl.startsWith('data:image/webp')) {
-        dataUrl = canvas.toDataURL('image/png');
-      }
+      if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/png');
 
       const decor = {
         id: uid(),
@@ -1010,7 +1103,7 @@ function renderCatalogue() {
   });
 
   if (!list.length) {
-    grid.innerHTML = `<p class="shelf-empty-note" style="grid-column:1/-1">No books match your current filter.</p>`;
+    grid.innerHTML = `<p class="muted-copy" style="grid-column:1/-1;text-align:center;padding:3rem 1rem;">No books match your current filter.</p>`;
     return;
   }
 
@@ -1022,11 +1115,8 @@ function renderCatalogue() {
       : `<div class="card-cover" style="background-color:${esc(b.spineColor || '#4c2323')}">${esc(b.title)}</div>`;
 
     let floatPill = `<span class="card-pill-float">${statusLabels[b.status] || b.status}</span>`;
-    if (b.possession === 'lent') {
-      floatPill = `<span class="card-pill-float loan">Lent${b.loanPerson ? ' · ' + esc(b.loanPerson) : ''}</span>`;
-    } else if (b.possession === 'borrowed') {
-      floatPill = `<span class="card-pill-float loan">Borrowed</span>`;
-    }
+    if (b.possession === 'lent') floatPill = `<span class="card-pill-float loan">Lent${b.loanPerson ? ' · ' + esc(b.loanPerson) : ''}</span>`;
+    else if (b.possession === 'borrowed') floatPill = `<span class="card-pill-float loan">Borrowed</span>`;
 
     const stars = formatStarsText(b.rating);
     const rereadTag = (b.isReread || Number(b.readCount) > 1) ? ` · ${b.readCount || 2}×` : '';
@@ -1061,11 +1151,11 @@ function buildStarPicker() {
       <svg viewBox="0 0 24 24">
         <defs>
           <linearGradient id="halfGrad-${i}">
-            <stop offset="50%" stop-color="#e0be86" />
-            <stop offset="50%" stop-color="#362d27" />
+            <stop offset="50%" stop-color="var(--accent-bright)" />
+            <stop offset="50%" stop-color="var(--star-empty)" />
           </linearGradient>
         </defs>
-        <path class="star-path" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" fill="#362d27" />
+        <path class="star-path" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" fill="var(--star-empty)" />
       </svg>
       <button type="button" class="star-hit left" data-val="${i - 0.5}" aria-label="${i - 0.5} stars"></button>
       <button type="button" class="star-hit right" data-val="${i}" aria-label="${i} stars"></button>
@@ -1085,9 +1175,9 @@ function setStarPickerValue(val) {
   document.querySelectorAll('.star-unit').forEach(unit => {
     const idx = Number(unit.dataset.starIndex);
     const path = unit.querySelector('.star-path');
-    if (num >= idx) path.setAttribute('fill', '#e0be86');
+    if (num >= idx) path.setAttribute('fill', 'var(--accent-bright)');
     else if (num >= idx - 0.5) path.setAttribute('fill', `url(#halfGrad-${idx})`);
-    else path.setAttribute('fill', '#362d27');
+    else path.setAttribute('fill', 'var(--star-empty)');
   });
 }
 
@@ -1168,12 +1258,16 @@ async function handleBookSave(e) {
   let readCount = Math.max(1, Number(document.getElementById('bookReadCount').value) || 1);
   if (isReread && readCount < 2) readCount = 2;
 
+  const title = document.getElementById('bookTitle').value.trim();
+  const author = document.getElementById('bookAuthor').value.trim();
+  let coverUrl = document.getElementById('bookCoverUrl').value;
+
   const book = {
     id: existing ? existing.id : uid(),
     createdAt: existing ? existing.createdAt : Date.now(),
     shelfOrder: existing ? existing.shelfOrder : nextShelfOrder(),
-    title: document.getElementById('bookTitle').value.trim(),
-    author: document.getElementById('bookAuthor').value.trim(),
+    title,
+    author,
     status: document.getElementById('bookStatus').value,
     spineColor: document.getElementById('bookSpineColor').value,
     currentPage: Number(document.getElementById('bookCurrentPage').value) || 0,
@@ -1188,12 +1282,19 @@ async function handleBookSave(e) {
     loanDate: document.getElementById('bookLoanDate').value,
     description: document.getElementById('bookDescription').value.trim(),
     notes: document.getElementById('bookNotes').value.trim(),
-    coverUrl: document.getElementById('bookCoverUrl').value,
+    coverUrl,
+    coverChecked: Boolean(coverUrl),
     spineData: document.getElementById('bookSpineData').value
   };
 
   closeModal('bookModal');
   await saveBookRecord(book);
+
+  // Automatically fetch cover from web if none was set
+  if (!book.coverUrl) {
+    const autoCover = await fetchWebCoverForBook(title, author);
+    await saveBookRecord({ ...book, coverUrl: autoCover, coverChecked: true });
+  }
 }
 
 async function handleBookDelete() {
@@ -1246,10 +1347,8 @@ function getRotatedOffscreen() {
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const w = Math.round(img.width * scale);
   const h = Math.round(img.height * scale);
-
   off.width = swap ? h : w;
   off.height = swap ? w : h;
-
   const ctx = off.getContext('2d');
   ctx.translate(off.width / 2, off.height / 2);
   ctx.rotate((rotation * Math.PI) / 180);
@@ -1274,7 +1373,6 @@ function drawCropCanvas() {
   canvas.width = off.width;
   canvas.height = off.height;
   const ctx = canvas.getContext('2d');
-
   ctx.drawImage(off, 0, 0);
 
   const pts = getPixelCorners(canvas.width, canvas.height);
@@ -1301,10 +1399,8 @@ function drawCropCanvas() {
   ctx.lineWidth = 1.2 * sf;
   ctx.setLineDash([5 * sf, 5 * sf]);
   ctx.beginPath();
-  ctx.moveTo(midTop.x, midTop.y);
-  ctx.lineTo(midBot.x, midBot.y);
-  ctx.moveTo(midLeft.x, midLeft.y);
-  ctx.lineTo(midRight.x, midRight.y);
+  ctx.moveTo(midTop.x, midTop.y); ctx.lineTo(midBot.x, midBot.y);
+  ctx.moveTo(midLeft.x, midLeft.y); ctx.lineTo(midRight.x, midRight.y);
   ctx.stroke();
   ctx.restore();
 
@@ -1348,14 +1444,10 @@ function hitTestCrop(canvas, px, py) {
   const hitRadius = 30 * displayScale;
   const pts = getPixelCorners(canvas.width, canvas.height);
 
-  let closest = null;
-  let minDist = hitRadius;
+  let closest = null, minDist = hitRadius;
   for (const key of ['tl', 'tr', 'br', 'bl']) {
     const d = Math.hypot(px - pts[key].x, py - pts[key].y);
-    if (d <= minDist) {
-      minDist = d;
-      closest = key;
-    }
+    if (d <= minDist) { minDist = d; closest = key; }
   }
   if (closest) return closest;
   if (pointInPolygon(px, py, [pts.tl, pts.tr, pts.br, pts.bl])) return 'move';
@@ -1364,7 +1456,6 @@ function hitTestCrop(canvas, px, py) {
 
 function bindCanvasDrag() {
   const canvas = document.getElementById('cropCanvas');
-
   const getCoords = (ev) => {
     const rect = canvas.getBoundingClientRect();
     const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
@@ -1397,7 +1488,6 @@ function bindCanvasDrag() {
       }
       return;
     }
-
     ev.preventDefault();
     const mode = state.crop.dragMode;
     const sc = state.crop.startCorners;
@@ -1471,12 +1561,10 @@ function applyCroppedSpine() {
   const f = p0.y;
 
   const out = document.createElement('canvas');
-  out.width = targetW;
-  out.height = targetH;
+  out.width = targetW; out.height = targetH;
   const outCtx = out.getContext('2d');
   const outImg = outCtx.createImageData(targetW, targetH);
   const outData = outImg.data;
-
   const invW = targetW > 1 ? 1 / (targetW - 1) : 0;
   const invH = targetH > 1 ? 1 / (targetH - 1) : 0;
 
@@ -1519,11 +1607,113 @@ function applyCroppedSpine() {
   closeModal('cropperModal');
 }
 
-/* ==================== DISCOVER (OPEN LIBRARY API) ==================== */
+/* ==================== DISCOVER SUGGESTIONS & SEARCH ==================== */
+async function loadDiscoverSubject(subject) {
+  state.activeSubject = subject;
+  const grid = document.getElementById('discoverSuggestionsGrid');
+  const status = document.getElementById('discoverSuggestStatus');
+
+  if (state.discoverCache[subject]) {
+    renderDiscoverSuggestions(state.discoverCache[subject]);
+    return;
+  }
+
+  status.textContent = 'Gathering curated volumes...';
+  grid.innerHTML = '';
+
+  try {
+    let items = [];
+    if (subject === 'dark_academia') {
+      const res = await fetch('https://openlibrary.org/search.json?q=dark+academia+OR+%22the+secret+history%22+OR+%22if+we+were+villains%22+OR+babel+kuang&limit=18');
+      const data = await res.json();
+      items = (data.docs || []).filter(d => d.cover_i).slice(0, 14).map(d => ({
+        key: d.key,
+        title: d.title,
+        author_name: d.author_name || ['Unknown Author'],
+        cover_i: d.cover_i,
+        first_publish_year: d.first_publish_year,
+        number_of_pages_median: d.number_of_pages_median || 320,
+        subject: (d.subject || ['Dark Academia']).slice(0, 5)
+      }));
+    } else {
+      const res = await fetch(`https://openlibrary.org/subjects/${encodeURIComponent(subject)}.json?limit=18`);
+      const data = await res.json();
+      items = (data.works || []).filter(w => w.cover_id).slice(0, 14).map(w => ({
+        key: w.key,
+        title: w.title,
+        author_name: (w.authors || []).map(a => a.name),
+        cover_i: w.cover_id,
+        first_publish_year: w.first_publish_year,
+        number_of_pages_median: 320,
+        subject: (w.subject || []).slice(0, 5)
+      }));
+    }
+
+    state.discoverCache[subject] = items;
+    status.textContent = '';
+    renderDiscoverSuggestions(items);
+
+    // Populate Home Curated Suggestions rail on first load
+    if (subject === 'dark_academia') renderHomeRecs(items);
+  } catch {
+    status.textContent = 'Could not load suggestions right now. Try searching above.';
+  }
+}
+
+function renderDiscoverSuggestions(items) {
+  const grid = document.getElementById('discoverSuggestionsGrid');
+  if (!items.length) {
+    grid.innerHTML = `<p class="muted-copy" style="grid-column:1/-1">No suggestions found for this mood.</p>`;
+    return;
+  }
+
+  grid.innerHTML = items.map((d, i) => {
+    const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+    const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+    return `
+      <article class="book-card" data-sug-idx="${i}">
+        <div class="card-cover-wrap">
+          ${cover ? `<img class="card-cover" src="${cover}" alt="" loading="lazy" />` : `<div class="card-cover" style="background:#3a2820">${esc(d.title)}</div>`}
+        </div>
+        <h3 class="card-title">${esc(d.title)}</h3>
+        <p class="card-author">${esc(author)}</p>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-sug-idx]').forEach(el => {
+    el.addEventListener('click', () => openDiscoverPreview(items[Number(el.dataset.sugIdx)]));
+  });
+}
+
+function renderHomeRecs(items) {
+  const rail = document.getElementById('homeRecsRail');
+  if (!rail || !items.length) return;
+
+  rail.innerHTML = items.slice(0, 10).map((d, i) => {
+    const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+    const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+    return `
+      <div class="rec-card" data-home-rec="${i}">
+        ${cover ? `<img src="${cover}" alt="" loading="lazy" />` : `<div class="rec-fallback"></div>`}
+        <h4 class="rec-title">${esc(d.title)}</h4>
+        <div class="rec-author">${esc(author)}</div>
+      </div>
+    `;
+  }).join('');
+
+  rail.querySelectorAll('[data-home-rec]').forEach(el => {
+    el.addEventListener('click', () => openDiscoverPreview(items[Number(el.dataset.homeRec)]));
+  });
+}
+
 async function handleDiscoverSearch(e) {
   e.preventDefault();
   const query = document.getElementById('discoverInput').value.trim();
   if (!query) return;
+
+  document.getElementById('discoverSuggestionsArea').classList.add('hidden');
+  document.getElementById('discoverSearchArea').classList.remove('hidden');
 
   const status = document.getElementById('discoverStatus');
   const resultsEl = document.getElementById('discoverResults');
@@ -1540,14 +1730,14 @@ async function handleDiscoverSearch(e) {
       return;
     }
 
-    status.textContent = `${docs.length} results — tap any volume for synopsis & genres.`;
+    status.textContent = `${docs.length} results for “${query}”`;
     resultsEl.innerHTML = docs.map((d, i) => {
       const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
       const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
       const year = d.first_publish_year || '';
       return `
         <div class="disc-card" data-disc-idx="${i}">
-          ${cover ? `<img src="${cover}" alt="" loading="lazy" />` : `<div style="width:58px;height:86px;background:#2a221d;border-radius:6px;flex-shrink:0;"></div>`}
+          ${cover ? `<img src="${cover}" alt="" loading="lazy" />` : `<div style="width:58px;height:86px;background:var(--surface-2);border-radius:6px;flex-shrink:0;"></div>`}
           <div>
             <h4>${esc(d.title)}</h4>
             <p>${esc(author)}</p>
@@ -1639,6 +1829,7 @@ async function addDiscoverBook(status) {
     description: src.description,
     notes: '',
     coverUrl: src.coverUrl,
+    coverChecked: true,
     spineData: ''
   };
 
@@ -1677,8 +1868,8 @@ function renderStatsView() {
     loanList.innerHTML = loans.map(b => `
       <div class="loan-item" data-open-book="${b.id}">
         <strong>${esc(b.title)}</strong><br/>
-        <span style="color:#f5c37a">${b.possession === 'lent' ? 'Lent to' : 'Borrowed from'}: ${esc(b.loanPerson || 'Unnamed')}</span>
-        ${b.loanDate ? `<span style="color:#8c7f73"> · ${esc(b.loanDate)}</span>` : ''}
+        <span style="color:var(--accent-bright)">${b.possession === 'lent' ? 'Lent to' : 'Borrowed from'}: ${esc(b.loanPerson || 'Unnamed')}</span>
+        ${b.loanDate ? `<span style="color:var(--muted)"> · ${esc(b.loanDate)}</span>` : ''}
       </div>
     `).join('');
     loanList.querySelectorAll('[data-open-book]').forEach(el => {
@@ -1775,6 +1966,7 @@ async function handleCsvImport(e) {
         description: '',
         notes: iReview >= 0 ? (cols[iReview] || '').trim() : '',
         coverUrl: '',
+        coverChecked: false,
         spineData: ''
       };
 
@@ -1782,6 +1974,7 @@ async function handleCsvImport(e) {
       imported++;
     }
     statusEl.textContent = `Imported ${imported} books into your library.`;
+    backfillMissingCovers();
   } catch {
     statusEl.textContent = 'Could not read CSV file.';
   }
