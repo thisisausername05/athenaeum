@@ -250,6 +250,8 @@ let cloud = {
   fs: null
 };
 
+let lastMarqueeSig = "";
+
 // ==================== HELPERS ====================
 const $ = (id) => document.getElementById(id);
 const uid = (prefix = "id") => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -453,15 +455,25 @@ function renderHome() {
 }
 
 function renderMarquee() {
+  const showcase = document.querySelector(".marquee-showcase");
   const track1 = $("marqueeTrack1");
   const track2 = $("marqueeTrack2");
 
   const booksPool = state.books.length >= 4 ? state.books : [...state.books, ...FALLBACK_RECS];
+  const visiblePool = booksPool.slice(0, 8);
+  const sig = visiblePool.map((b) => `${b.id || b.key}:${b.coverUrl || ""}:${b.title}`).join("|");
+
+  // Don't rebuild and reset the animation if nothing changed
+  if (sig === lastMarqueeSig && track1.children.length) return;
+  lastMarqueeSig = sig;
+
   const row1Items = [];
-  booksPool.slice(0, 8).forEach((b, i) => {
-    const coverHtml = b.coverUrl
-      ? `<img src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)}" loading="lazy" />`
-      : `<div class="mq-book-fallback" style="background:${b.spineColor || hashColor(b.title)}">${escapeHtml(b.title)}</div>`;
+  visiblePool.forEach((b, i) => {
+    const bg = b.spineColor || hashColor(b.title);
+    const coverHtml = `
+      <div class="mq-book-fallback" style="background:${bg}">${escapeHtml(b.title)}</div>
+      ${b.coverUrl ? `<img src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)}" decoding="async" />` : ""}
+    `;
     const attr = b.id ? `data-mq-book="${b.id}"` : `data-mq-rec="${i}"`;
     row1Items.push(`<div class="mq-book" ${attr} title="${escapeHtml(b.title)}">${coverHtml}</div>`);
     if (i % 3 === 1 && MARQUEE_QUOTES[Math.floor(i / 3)]) {
@@ -475,33 +487,58 @@ function renderMarquee() {
       `);
     }
   });
+
   const row1Html = row1Items.join("");
   track1.innerHTML = row1Html + row1Html;
+
+  // Crossfade each cover in smoothly and reveal the marquee once initial covers settle
+  const imgs = Array.from(track1.querySelectorAll("img"));
+  const waitList = imgs.slice(0, visiblePool.length).map((img) => new Promise((resolve) => {
+    const done = () => { img.classList.add("is-loaded"); resolve(); };
+    if (img.complete && img.naturalWidth > 0) done();
+    else {
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", resolve, { once: true });
+    }
+  }));
+  imgs.slice(visiblePool.length).forEach((img) => {
+    if (img.complete && img.naturalWidth > 0) img.classList.add("is-loaded");
+    else img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
+  });
+
+  Promise.race([
+    Promise.all(waitList),
+    new Promise((r) => setTimeout(r, 280))
+  ]).then(() => {
+    requestAnimationFrame(() => showcase.classList.add("is-ready"));
+  });
 
   track1.querySelectorAll("[data-mq-book]").forEach((el) => {
     el.addEventListener("click", () => openBookModal(el.dataset.mqBook));
   });
   track1.querySelectorAll("[data-mq-rec]").forEach((el) => {
     el.addEventListener("click", () => {
-      const item = booksPool[Number(el.dataset.mqRec)];
+      const item = visiblePool[Number(el.dataset.mqRec)];
       if (item) openDiscoverPreview(item);
     });
   });
 
-  const row2Html = MARQUEE_MOODS.map((m) => `
-    <button type="button" class="mq-pill" data-mq-mood="${m.subject}">
-      <span class="mq-pill-dot"></span>${m.label}
-    </button>
-  `).join("");
-  track2.innerHTML = row2Html + row2Html + row2Html + row2Html;
-  track2.querySelectorAll("[data-mq-mood]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      ui.discoverSubject = btn.dataset.mqMood;
-      switchView("discover");
-      setActiveDiscoverChip(ui.discoverSubject);
-      loadDiscoverSuggestions(ui.discoverSubject);
+  if (!track2.children.length) {
+    const row2Html = MARQUEE_MOODS.map((m) => `
+      <button type="button" class="mq-pill" data-mq-mood="${m.subject}">
+        <span class="mq-pill-dot"></span>${m.label}
+      </button>
+    `).join("");
+    track2.innerHTML = row2Html + row2Html + row2Html + row2Html;
+    track2.querySelectorAll("[data-mq-mood]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ui.discoverSubject = btn.dataset.mqMood;
+        switchView("discover");
+        setActiveDiscoverChip(ui.discoverSubject);
+        loadDiscoverSuggestions(ui.discoverSubject);
+      });
     });
-  });
+  }
 }
 
 function renderCurrentlyReading() {
