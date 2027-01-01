@@ -2311,22 +2311,148 @@ function handleJsonExport() {
   URL.revokeObjectURL(a.href);
 }
 
-async function handleJsonImport(e) {
+function parseCsvRating(raw = '') {
+  const s = String(raw).trim();
+  if (!s) return 0;
+  if (s.includes('★') || s.includes('⭐')) {
+    const filled = (s.match(/[★⭐]/g) || []).length;
+    const half = s.includes('½') ? 0.5 : 0;
+    return Math.min(5, filled + half);
+  }
+  const num = parseFloat(s);
+  return Number.isFinite(num) ? Math.max(0, Math.min(5, num)) : 0;
+}
+
+function defaultStatusFromFilename(filename = '') {
+  const name = filename.toLowerCase();
+  if (name.includes('tbr') || name.includes('to read') || name.includes('want')) return 'tbr';
+  if (name.includes('dnf')) return 'dnf';
+  if (name.includes('currently') || (name.includes('reading') && !name.includes('done') && !name.includes('finished'))) {
+    return 'reading';
+  }
+  return 'finished';
+}
+
+async function handleCsvImport(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const statusEl = document.getElementById('backupStatus');
-  statusEl.textContent = 'Restoring backup...';
+  const statusEl = document.getElementById('csvStatus');
+  statusEl.textContent = 'Reading CSV...';
+
   try {
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data.books)) throw new Error('Invalid backup');
-    for (const b of data.books) await saveBookRecord(b);
-    for (const d of (data.decorations || [])) await saveDecorRecord(d);
-    if (data.settings && data.settings.yearlyGoal) await saveYearlyGoal(Number(data.settings.yearlyGoal));
-    statusEl.textContent = `Restored ${data.books.length} books and ${(data.decorations || []).length} objects.`;
-  } catch {
-    statusEl.textContent = 'Invalid backup file.';
+    const text = await file.text();
+    const rows = parseCSV(text);
+    if (rows.length < 2) { statusEl.textContent = 'CSV file appears to be empty.'; return; }
+
+    // Find the actual header row (skips leading blank rows from Google Sheets)
+    let headerRowIdx = -1;
+    for (let r = 0; r < Math.min(10, rows.length); r++) {
+      const cells = rows[r].map(c => c.trim().toLowerCase());
+      if (cells.some(c => c.includes('title') || c === 'book' || c === 'book title')) {
+        headerRowIdx = r;
+        break;
+      }
+    }
+    if (headerRowIdx < 0) {
+      statusEl.textContent = 'Could not find a Title column in this CSV.';
+      return;
+    }
+
+    const headers = rows[headerRowIdx].map(h => h.trim().toLowerCase());
+    const idx = (exactNames, partial) => {
+      const exact = headers.findIndex(h => exactNames.includes(h));
+      if (exact >= 0) return exact;
+      return partial ? headers.findIndex(h => h.includes(partial)) : -1;
+    };
+
+    const iTitle = idx(['title', 'book title', 'title of book/piece', 'book'], 'title');
+    const iAuthor = idx(['author', 'author l-f', 'writer'], 'author');
+    const iRating = idx(['my rating', 'rating', 'stars'], 'rating');
+    const iPages = idx(['number of pages', 'pages', 'page count'], 'page');
+    const iShelf = idx(['exclusive shelf', 'status', 'shelf'], 'status');
+    const iDate = idx(['date read', 'date finished', 'finished']);
+    const iReview = idx(['my review', 'review', 'notes', 'feedback', 'comments'], 'feedback');
+    const iReadCount = idx(['read count']);
+
+    const fallbackStatus = defaultStatusFromFilename(file.name);
+    const existingTitles = new Set(state.books.map(b => normalizeTitle(b.title)));
+
+    let imported = 0;
+    let skipped = 0;
+    const baseOrder = nextShelfOrder();
+    const dataRows = rows.slice(headerRowIdx + 1);
+
+    statusEl.textContent = 'Importing books...';
+
+    for (let r = 0; r < dataRows.length; r++) {
+      const cols = dataRows[r];
+      const title = iTitle >= 0 ? (cols[iTitle] || '').trim() : '';
+      if (!title) continue;
+
+      const normTitle = normalizeTitle(title);
+      if (existingTitles.has(normTitle)) {
+        skipped++;
+        continue;
+      }
+      existingTitles.add(normTitle);
+
+      const rawShelf = (iShelf >= 0 ? (cols[iShelf] || '') : '').toLowerCase();
+      let status = fallbackStatus;
+      if (rawShelf) {
+        if (rawShelf.includes('to-read') || rawShelf.includes('want') || rawShelf.includes('tbr')) status = 'tbr';
+        else if (rawShelf.includes('currently') || rawShelf.includes('reading')) status = 'reading';
+        else if (rawShelf.includes('dnf')) status = 'dnf';
+        else status = 'finished';
+      }
+
+      const readCount = iReadCount >= 0 ? Math.max(1, Number(cols[iReadCount]) || 1) : 1;
+      let dateFinished = '';
+      if (iDate >= 0 && cols[iDate]) {
+        const cleaned = cols[iDate].trim().replace(/\//g, '-');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) dateFinished = cleaned;
+      }
+
+      const totalPages = iPages >= 0 ? (Number(cols[iPages]) || 300) : 300;
+
+      const book = {
+        id: uid(),
+        createdAt: Date.now() + r,
+        shelfOrder: baseOrder + r * 10,
+        title,
+        author: iAuthor >= 0 ? ((cols[iAuthor] || '').trim() || 'Unknown') : 'Unknown',
+        status,
+        spineColor: randomSpineColor(),
+        currentPage: status === 'finished' ? totalPages : 0,
+        totalPages,
+        rating: iRating >= 0 ? parseCsvRating(cols[iRating]) : 0,
+        dateFinished,
+        isReread: readCount > 1,
+        readCount,
+        genres: '',
+        possession: 'with-me',
+        loanPerson: '',
+        loanDate: '',
+        description: '',
+        notes: iReview >= 0 ? (cols[iReview] || '').trim() : '',
+        coverUrl: '',
+        coverChecked: false,
+        spineData: ''
+      };
+
+      await saveBookRecord(book);
+      imported++;
+      if (imported % 15 === 0) {
+        statusEl.textContent = `Importing... (${imported} added)`;
+      }
+    }
+
+    statusEl.textContent = skipped
+      ? `Imported ${imported} books (${skipped} already in your library were skipped).`
+      : `Imported ${imported} books into your library.`;
+    backfillMissingCovers();
+  } catch (err) {
+    statusEl.textContent = 'Could not read CSV file: ' + err.message;
   }
   e.target.value = '';
 }
-
 init();
