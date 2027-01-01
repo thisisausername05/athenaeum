@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14110f" />
+  <title>The Athenaeum — Personal Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-emblem">❦</span>
+      <div>
+        <h1 class="brand-title">The Athenaeum</h1>
+        <p class="brand-sub">Personal Library &amp; Reading Ledger</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Primary">
+      <button class="nav-btn active" data-view="shelf">Bookshelf</button>
+      <button class="nav-btn" data-view="catalogue">Catalogue</button>
+      <button class="nav-btn" data-view="discover">Discover</button>
+      <button class="nav-btn" data-view="stats">Ledger &amp; Backup</button>
+    </nav>
+
+    <button id="btnAddManual" class="btn btn-gold">+ Add Book</button>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: BOOKSHELF ==================== -->
+    <section id="view-shelf" class="view active">
+      <div class="goal-ribbon">
+        <div class="goal-info">
+          <div class="goal-heading">
+            <span id="goalYearLabel">2027 Reading Challenge</span>
+            <button id="btnEditGoal" class="link-btn">Edit goal</button>
+          </div>
+          <div class="goal-bar-wrap">
+            <div id="goalBarFill" class="goal-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="goal-metrics">
+          <div class="metric">
+            <span id="metricBooksYear" class="metric-val">0 / 24</span>
+            <span class="metric-lbl">Books This Year</span>
+          </div>
+          <div class="metric">
+            <span id="metricPagesYear" class="metric-val">0</span>
+            <span class="metric-lbl">Pages This Year</span>
+          </div>
+          <div class="metric">
+            <span id="metricTotalBooks" class="metric-val">0</span>
+            <span class="metric-lbl">In Catalogue</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Currently Reading Strip -->
+      <div id="currentlyReadingSection" class="reading-strip hidden">
+        <h2 class="section-label">Currently on the Desk</h2>
+        <div id="currentlyReadingList" class="reading-cards"></div>
+      </div>
+
+      <!-- Shelf Toolbar -->
+      <div class="shelf-toolbar">
+        <div class="shelf-filters">
+          <label for="shelfFilterSelect" class="sr-only">Filter Bookshelf</label>
+          <select id="shelfFilterSelect" class="input-select">
+            <option value="all">All Shelf Items</option>
+            <option value="finished">Finished Only</option>
+            <option value="reading">Currently Reading</option>
+            <option value="tbr">Want to Read</option>
+            <option value="owned">Physically With Me</option>
+          </select>
+        </div>
+        <div class="shelf-actions">
+          <button id="btnAddDecor" class="btn btn-outline">✦ Add Decoration</button>
+          <button id="btnArrangeMode" class="btn btn-outline">⇄ Rearrange</button>
+        </div>
+      </div>
+
+      <p id="arrangeHint" class="arrange-hint hidden">
+        Rearrange mode active: use the ◀ and ▶ arrows on any book spine or decoration to move it, or ✕ to remove a decoration.
+      </p>
+
+      <!-- The Physical Bookcase -->
+      <div id="bookcase" class="bookcase"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: CATALOGUE ==================== -->
+    <section id="view-catalogue" class="view">
+      <div class="catalogue-controls">
+        <input id="catSearch" type="search" class="input-text" placeholder="Search your library by title, author, notes..." />
+        <select id="catStatusFilter" class="input-select">
+          <option value="all">All Statuses</option>
+          <option value="reading">Currently Reading</option>
+          <option value="tbr">Want to Read</option>
+          <option value="finished">Finished</option>
+          <option value="dnf">Did Not Finish</option>
+          <option value="reread">Re-reads Only</option>
+        </select>
+        <select id="catPossessionFilter" class="input-select">
+          <option value="all">All Ownership</option>
+          <option value="with-me">With Me</option>
+          <option value="lent">Lent Out</option>
+          <option value="borrowed">Borrowed</option>
+          <option value="digital">Digital / Unowned</option>
+        </select>
+        <select id="catSort" class="input-select">
+          <option value="recent">Recently Added</option>
+          <option value="rating">Highest Rated</option>
+          <option value="title">Title (A–Z)</option>
+          <option value="author">Author (A–Z)</option>
+        </select>
+      </div>
+      <div id="catalogueGrid" class="catalogue-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: DISCOVER ==================== -->
+    <section id="view-discover" class="view">
+      <div class="discover-header">
+        <h2>Search the Archives</h2>
+        <p>Find any book by title, author, or ISBN to read its synopsis, genres, and page count before adding it to your shelf.</p>
+        <form id="discoverForm" class="discover-form">
+          <input id="discoverInput" type="search" class="input-text" placeholder="e.g., The Secret History, Donna Tartt, or an ISBN..." required />
+          <button type="submit" class="btn btn-gold">Search</button>
+        </form>
+      </div>
+      <div id="discoverStatus" class="status-msg"></div>
+      <div id="discoverResults" class="discover-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: LEDGER & BACKUP ==================== -->
+    <section id="view-stats" class="view">
+      <div class="stats-grid">
+        <div class="panel">
+          <h3>Reading Summary</h3>
+          <div id="statsBreakdown" class="stats-list"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Borrowed &amp; Lent Ledger</h3>
+          <p class="panel-sub">Keep track of books currently away from your shelf or owed back to someone.</p>
+          <div id="loanLedgerList" class="loan-list"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Import from Goodreads or CSV</h3>
+          <p class="panel-sub">Upload a Goodreads library export CSV to bring your past reads, ratings, and reviews into your catalogue.</p>
+          <label class="btn btn-outline file-label">
+            Choose CSV File
+            <input id="csvImportInput" type="file" accept=".csv" hidden />
+          </label>
+          <p id="csvStatus" class="status-msg"></p>
+        </div>
+
+        <div class="panel">
+          <h3>Full Library Backup</h3>
+          <p class="panel-sub">Export your entire library—including cropped spine photos, notes, and shelf decorations—as a backup file.</p>
+          <div class="btn-row">
+            <button id="btnExportJson" class="btn btn-gold">Download Backup (.json)</button>
+            <label class="btn btn-outline file-label">
+              Restore Backup
+              <input id="jsonImportInput" type="file" accept=".json" hidden />
+            </label>
+          </div>
+          <p id="backupStatus" class="status-msg"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: BOOK DETAIL / EDIT ==================== -->
+  <div id="bookModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="bookModal"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="bookModalTitle">Book Details</h2>
+        <button class="icon-close" data-close="bookModal" aria-label="Close">✕</button>
+      </div>
+      <form id="bookForm" class="modal-body">
+        <input type="hidden" id="bookId" />
+
+        <div class="book-form-top">
+          <div class="book-visual-col">
+            <div class="preview-pair">
+              <div class="cover-preview-box">
+                <img id="previewCoverImg" alt="Book cover" class="hidden" />
+                <div id="previewCoverPlaceholder" class="cover-placeholder">No Cover</div>
+              </div>
+              <div class="spine-preview-box">
+                <img id="previewSpineImg" alt="Book spine" class="hidden" />
+                <div id="previewSpinePlaceholder" class="spine-placeholder">Auto Spine</div>
+              </div>
+            </div>
+            <button type="button" id="btnOpenCropper" class="btn btn-outline btn-sm full-w">📷 Upload / Crop Spine Photo</button>
+            <button type="button" id="btnClearSpine" class="link-btn hidden">Remove spine photo</button>
+            <input type="hidden" id="bookSpineData" />
+            <input type="hidden" id="bookCoverUrl" />
+          </div>
+
+          <div class="book-fields-col">
+            <div class="form-row">
+              <label>Title *</label>
+              <input id="bookTitle" type="text" class="input-text" required />
+            </div>
+            <div class="form-row">
+              <label>Author *</label>
+              <input id="bookAuthor" type="text" class="input-text" required />
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Reading Status</label>
+                <select id="bookStatus" class="input-select">
+                  <option value="tbr">Want to Read</option>
+                  <option value="reading">Currently Reading</option>
+                  <option value="finished">Finished</option>
+                  <option value="dnf">Did Not Finish (DNF)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Spine Color (if no photo)</label>
+                <input id="bookSpineColor" type="color" class="input-color" value="#4a2c2a" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Current Page</label>
+                <input id="bookCurrentPage" type="number" min="0" class="input-text" value="0" />
+              </div>
+              <div class="form-row">
+                <label>Total Pages</label>
+                <input id="bookTotalPages" type="number" min="0" class="input-text" value="300" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label>Rating (Half-Stars)</label>
+              <div class="star-picker-wrap">
+                <div id="starPicker" class="star-picker" aria-label="Star rating"></div>
+                <span id="starReadout" class="star-readout">Unrated</span>
+                <button type="button" id="btnClearRating" class="link-btn">Clear</button>
+                <input type="hidden" id="bookRating" value="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Re-Read & Dates -->
+        <div class="form-grid-3">
+          <div class="form-row">
+            <label>Date Finished / Read</label>
+            <input id="bookDateFinished" type="date" class="input-text" />
+            <small class="field-hint">Leave blank for past reads with unknown dates.</small>
+          </div>
+          <div class="form-row">
+            <label>Times Read / Re-read</label>
+            <div class="reread-control">
+              <label class="checkbox-inline">
+                <input id="bookIsReread" type="checkbox" />
+                <span>Re-read</span>
+              </label>
+              <input id="bookReadCount" type="number" min="1" max="99" class="input-text input-xs" value="1" title="Total times read" />
+              <span class="field-hint">× read</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Genres / Tags</label>
+            <input id="bookGenres" type="text" class="input-text" placeholder="Dark Academia, Classics..." />
+          </div>
+        </div>
+
+        <!-- Borrowed / Lent Tracker -->
+        <div class="possession-box">
+          <div class="form-grid-3">
+            <div class="form-row">
+              <label>Book Possession</label>
+              <select id="bookPossession" class="input-select">
+                <option value="with-me">With Me (On My Shelf)</option>
+                <option value="lent">Lent Out</option>
+                <option value="borrowed">Borrowed from Someone</option>
+                <option value="digital">Digital / Unowned</option>
+              </select>
+            </div>
+            <div id="loanPersonWrap" class="form-row hidden">
+              <label id="loanPersonLabel">Lent to / Borrowed from</label>
+              <input id="bookLoanPerson" type="text" class="input-text" placeholder="Name..." />
+            </div>
+            <div id="loanDateWrap" class="form-row hidden">
+              <label>Date</label>
+              <input id="bookLoanDate" type="date" class="input-text" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Synopsis & Personal Notes -->
+        <div class="form-row">
+          <label>Synopsis / Description</label>
+          <textarea id="bookDescription" class="input-textarea" rows="2" placeholder="Book summary..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <label>Personal Review, Comments &amp; Favorite Quotes</label>
+          <textarea id="bookNotes" class="input-textarea" rows="4" placeholder="Write your thoughts, commentary, or favorite passages here..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteBook" class="btn btn-danger hidden">Delete Book</button>
+          <div class="footer-right">
+            <button type="button" class="btn btn-outline" data-close="bookModal">Cancel</button>
+            <button type="submit" class="btn btn-gold">Save to Library</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SPINE PHOTO CROPPER ==================== -->
+  <div id="cropperModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="cropperModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Crop Your Book Spine</h2>
+        <button class="icon-close" data-close="cropperModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cropper-upload-row">
+          <label class="btn btn-gold file-label">
+            📷 Take or Choose Photo
+            <input id="spineFileInput" type="file" accept="image/*" hidden />
+          </label>
+          <button type="button" id="btnRotateSpine" class="btn btn-outline hidden">↻ Rotate 90°</button>
+        </div>
+
+        <div id="cropperWorkspace" class="cropper-workspace hidden">
+          <div class="canvas-wrap">
+            <canvas id="cropCanvas"></canvas>
+          </div>
+          <p class="field-hint">Drag on the image or use the sliders to frame just the book spine.</p>
+          <div class="crop-sliders">
+            <label>Left / Right <input id="cropX" type="range" min="0" max="100" value="35" /></label>
+            <label>Top / Bottom <input id="cropY" type="range" min="0" max="100" value="5" /></label>
+            <label>Spine Width <input id="cropW" type="range" min="5" max="100" value="30" /></label>
+            <label>Spine Height <input id="cropH" type="range" min="15" max="100" value="90" /></label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="cropperModal">Cancel</button>
+          <button type="button" id="btnApplyCrop" class="btn btn-gold" disabled>Use Cropped Spine</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD DECORATION ==================== -->
+  <div id="decorModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="decorModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Shelf Decoration</h2>
+        <button class="icon-close" data-close="decorModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="panel-sub">Choose a cozy accent to place on your bookshelf. You can rearrange decorations anytime using the Rearrange button.</p>
+        <div id="decorPickerGrid" class="decor-picker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DISCOVER PREVIEW ==================== -->
+  <div id="discoverModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="discoverModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="discModalTitle">Book Preview</h2>
+        <button class="icon-close" data-close="discoverModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="disc-preview-top">
+          <img id="discCover" class="disc-cover" alt="Book cover" />
+          <div class="disc-meta">
+            <h3 id="discTitle"></h3>
+            <p id="discAuthor" class="disc-author"></p>
+            <p id="discDetails" class="disc-details"></p>
+            <div id="discGenres" class="tag-row"></div>
+          </div>
+        </div>
+        <div class="disc-synopsis-box">
+          <h4>Synopsis</h4>
+          <p id="discSynopsis">Loading description...</p>
+        </div>
+        <div class="modal-footer disc-actions">
+          <button type="button" class="btn btn-outline" data-add-status="tbr">+ Want to Read</button>
+          <button type="button" class="btn btn-outline" data-add-status="reading">+ Reading</button>
+          <button type="button" class="btn btn-gold" data-add-status="finished">+ Finished</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
