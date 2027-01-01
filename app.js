@@ -1,7 +1,8 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Library (v5.0)
+   THE ATHENAEUM — Personal Library (v5.1)
    Fable Editorial Light Default + Horizontal Marquee +
-   Personalized Rotating Recs + Persisted Tab + Fixed Decors
+   Personalized Rotating Recs + Persisted Tab + Fixed Decors +
+   Flexible CSV Importer (Google Sheets / Star Ratings / Goodreads)
    ========================================================= */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -2217,100 +2218,6 @@ function parseCSV(text) {
   return rows;
 }
 
-async function handleCsvImport(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const statusEl = document.getElementById('csvStatus');
-  statusEl.textContent = 'Importing CSV...';
-
-  try {
-    const text = await file.text();
-    const rows = parseCSV(text);
-    if (rows.length < 2) { statusEl.textContent = 'CSV file appears to be empty.'; return; }
-
-    const headers = rows[0].map(h => h.trim().toLowerCase());
-    const idx = (names) => headers.findIndex(h => names.includes(h));
-
-    const iTitle = idx(['title', 'book title']);
-    const iAuthor = idx(['author', 'author l-f']);
-    const iRating = idx(['my rating', 'rating']);
-    const iPages = idx(['number of pages', 'pages']);
-    const iShelf = idx(['exclusive shelf', 'status', 'shelf']);
-    const iDate = idx(['date read', 'date finished']);
-    const iReview = idx(['my review', 'review', 'notes']);
-    const iReadCount = idx(['read count']);
-
-    let imported = 0;
-    const baseOrder = nextShelfOrder();
-    for (let r = 1; r < rows.length; r++) {
-      const cols = rows[r];
-      const title = iTitle >= 0 ? (cols[iTitle] || '').trim() : '';
-      if (!title) continue;
-
-      const rawShelf = (iShelf >= 0 ? cols[iShelf] : '').toLowerCase();
-      let status = 'finished';
-      if (rawShelf.includes('to-read') || rawShelf.includes('want')) status = 'tbr';
-      else if (rawShelf.includes('currently')) status = 'reading';
-      else if (rawShelf.includes('dnf')) status = 'dnf';
-
-      const readCount = iReadCount >= 0 ? Math.max(1, Number(cols[iReadCount]) || 1) : 1;
-      let dateFinished = '';
-      if (iDate >= 0 && cols[iDate]) {
-        const cleaned = cols[iDate].trim().replace(/\//g, '-');
-        if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) dateFinished = cleaned;
-      }
-
-      const book = {
-        id: uid(),
-        createdAt: Date.now() + r,
-        shelfOrder: baseOrder + r * 10,
-        title,
-        author: iAuthor >= 0 ? (cols[iAuthor] || 'Unknown').trim() : 'Unknown',
-        status,
-        spineColor: randomSpineColor(),
-        currentPage: status === 'finished' ? (Number(cols[iPages]) || 0) : 0,
-        totalPages: iPages >= 0 ? (Number(cols[iPages]) || 300) : 300,
-        rating: iRating >= 0 ? (Number(cols[iRating]) || 0) : 0,
-        dateFinished,
-        isReread: readCount > 1,
-        readCount,
-        genres: '',
-        possession: 'with-me',
-        loanPerson: '',
-        loanDate: '',
-        description: '',
-        notes: iReview >= 0 ? (cols[iReview] || '').trim() : '',
-        coverUrl: '',
-        coverChecked: false,
-        spineData: ''
-      };
-
-      await saveBookRecord(book);
-      imported++;
-    }
-    statusEl.textContent = `Imported ${imported} books into your library.`;
-    backfillMissingCovers();
-  } catch {
-    statusEl.textContent = 'Could not read CSV file.';
-  }
-  e.target.value = '';
-}
-
-function handleJsonExport() {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    settings: state.settings,
-    books: state.books,
-    decorations: state.decorations
-  };
-  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `athenaeum-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
 function parseCsvRating(raw = '') {
   const s = String(raw).trim();
   if (!s) return 0;
@@ -2455,4 +2362,38 @@ async function handleCsvImport(e) {
   }
   e.target.value = '';
 }
+
+function handleJsonExport() {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    settings: state.settings,
+    books: state.books,
+    decorations: state.decorations
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `athenaeum-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function handleJsonImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById('backupStatus');
+  statusEl.textContent = 'Restoring backup...';
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.books)) throw new Error('Invalid backup');
+    for (const b of data.books) await saveBookRecord(b);
+    for (const d of (data.decorations || [])) await saveDecorRecord(d);
+    if (data.settings && data.settings.yearlyGoal) await saveYearlyGoal(Number(data.settings.yearlyGoal));
+    statusEl.textContent = `Restored ${data.books.length} books and ${(data.decorations || []).length} objects.`;
+  } catch {
+    statusEl.textContent = 'Invalid backup file.';
+  }
+  e.target.value = '';
+}
+
 init();
