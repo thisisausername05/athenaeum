@@ -1,5 +1,5 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Dark Academia Book Tracker (v1.1)
+   THE ATHENAEUM — Personal Dark Academia Book Tracker (v1.2)
    ========================================================= */
 
 const DB_NAME = 'AthenaeumLibraryDB';
@@ -108,6 +108,15 @@ const DECOR_CATALOG = {
   }
 };
 
+function defaultCropCorners() {
+  return {
+    tl: { x: 34, y: 8 },
+    tr: { x: 66, y: 8 },
+    br: { x: 66, y: 92 },
+    bl: { x: 34, y: 92 }
+  };
+}
+
 // App State
 const state = {
   books: [],
@@ -118,10 +127,10 @@ const state = {
   crop: {
     img: null,
     rotation: 0,
-    x: 35, y: 5, w: 30, h: 90,
-    dragMode: null, // 'move', 'nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'
+    corners: defaultCropCorners(),
+    dragMode: null, // 'tl', 'tr', 'br', 'bl', or 'move'
     startPt: null,
-    startRect: null
+    startCorners: null
   }
 };
 
@@ -235,10 +244,36 @@ async function init() {
     state.decorations.push(starter1, starter2);
   }
 
+  upgradeCropperUI();
   bindEvents();
   buildStarPicker();
   buildDecorPicker();
   renderAll();
+}
+
+function upgradeCropperUI() {
+  // Replace sliders with cleaner perspective hint + Reset Corners button
+  const sliders = document.querySelector('.crop-sliders');
+  if (sliders) sliders.classList.add('hidden');
+
+  const hint = document.querySelector('#cropperWorkspace .field-hint');
+  if (hint) {
+    hint.textContent = 'Drag each of the 4 gold corners onto the book spine corners to straighten tilted or angled photos. Drag inside the frame to move it.';
+  }
+
+  const uploadRow = document.querySelector('.cropper-upload-row');
+  if (uploadRow && !document.getElementById('btnResetCrop')) {
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'btnResetCrop';
+    resetBtn.className = 'btn btn-outline hidden';
+    resetBtn.textContent = 'Reset Box';
+    resetBtn.addEventListener('click', () => {
+      state.crop.corners = defaultCropCorners();
+      drawCropCanvas();
+    });
+    uploadRow.appendChild(resetBtn);
+  }
 }
 
 function renderAll() {
@@ -320,15 +355,8 @@ function bindEvents() {
   document.getElementById('spineFileInput').addEventListener('change', handleSpineFileSelect);
   document.getElementById('btnRotateSpine').addEventListener('click', () => {
     state.crop.rotation = (state.crop.rotation + 90) % 360;
+    state.crop.corners = defaultCropCorners();
     drawCropCanvas();
-  });
-  ['cropX', 'cropY', 'cropW', 'cropH'].forEach(id => {
-    document.getElementById(id).addEventListener('input', (e) => {
-      const key = id.replace('crop', '').toLowerCase();
-      state.crop[key] = Number(e.target.value);
-      clampCropRect();
-      drawCropCanvas();
-    });
   });
   document.getElementById('btnApplyCrop').addEventListener('click', applyCroppedSpine);
   bindCanvasDrag();
@@ -495,7 +523,6 @@ function renderBookshelf() {
       const isAway = b.possession === 'lent' || b.possession === 'borrowed';
 
       if (b.spineData) {
-        // Uploaded spine photo: automatically adapts width to match the cropped spine's exact proportions
         return `
           <div class="spine-slot">
             ${arrangeHtml}
@@ -510,7 +537,6 @@ function renderBookshelf() {
         `;
       }
 
-      // Auto-generated spine (when no photo is uploaded)
       const width = Math.max(30, Math.min(58, Math.round(24 + pages / 20)));
       return `
         <div class="spine-slot">
@@ -833,14 +859,17 @@ async function handleBookDelete() {
   renderAll();
 }
 
-/* ==================== SPINE PHOTO CROPPER (DRAGGABLE NODES) ==================== */
+/* ==================== 4-CORNER PERSPECTIVE SPINE CROPPER ==================== */
 function openCropperModal() {
   state.crop.img = null;
   state.crop.rotation = 0;
+  state.crop.corners = defaultCropCorners();
   state.crop.dragMode = null;
   document.getElementById('spineFileInput').value = '';
   document.getElementById('cropperWorkspace').classList.add('hidden');
   document.getElementById('btnRotateSpine').classList.add('hidden');
+  const resetBtn = document.getElementById('btnResetCrop');
+  if (resetBtn) resetBtn.classList.add('hidden');
   document.getElementById('btnApplyCrop').disabled = true;
   openModal('cropperModal');
 }
@@ -854,31 +883,17 @@ function handleSpineFileSelect(e) {
     img.onload = () => {
       state.crop.img = img;
       state.crop.rotation = 0;
-      state.crop.x = 35; state.crop.y = 8; state.crop.w = 30; state.crop.h = 84;
-      syncCropSliders();
+      state.crop.corners = defaultCropCorners();
       document.getElementById('cropperWorkspace').classList.remove('hidden');
       document.getElementById('btnRotateSpine').classList.remove('hidden');
+      const resetBtn = document.getElementById('btnResetCrop');
+      if (resetBtn) resetBtn.classList.remove('hidden');
       document.getElementById('btnApplyCrop').disabled = false;
       drawCropCanvas();
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
-}
-
-function clampCropRect() {
-  const c = state.crop;
-  c.w = Math.max(5, Math.min(100, c.w));
-  c.h = Math.max(10, Math.min(100, c.h));
-  c.x = Math.max(0, Math.min(100 - c.w, c.x));
-  c.y = Math.max(0, Math.min(100 - c.h, c.y));
-}
-
-function syncCropSliders() {
-  document.getElementById('cropX').value = Math.round(state.crop.x);
-  document.getElementById('cropY').value = Math.round(state.crop.y);
-  document.getElementById('cropW').value = Math.round(state.crop.w);
-  document.getElementById('cropH').value = Math.round(state.crop.h);
 }
 
 function getRotatedOffscreen() {
@@ -900,23 +915,13 @@ function getRotatedOffscreen() {
   return off;
 }
 
-function getCropHandlePoints(canvas) {
-  const rx = (state.crop.x / 100) * canvas.width;
-  const ry = (state.crop.y / 100) * canvas.height;
-  const rw = (state.crop.w / 100) * canvas.width;
-  const rh = (state.crop.h / 100) * canvas.height;
+function getPixelCorners(width, height) {
+  const c = state.crop.corners;
   return {
-    rx, ry, rw, rh,
-    handles: [
-      { id: 'nw', x: rx, y: ry },
-      { id: 'n',  x: rx + rw / 2, y: ry },
-      { id: 'ne', x: rx + rw, y: ry },
-      { id: 'e',  x: rx + rw, y: ry + rh / 2 },
-      { id: 'se', x: rx + rw, y: ry + rh },
-      { id: 's',  x: rx + rw / 2, y: ry + rh },
-      { id: 'sw', x: rx, y: ry + rh },
-      { id: 'w',  x: rx, y: ry + rh / 2 }
-    ]
+    tl: { x: (c.tl.x / 100) * width, y: (c.tl.y / 100) * height },
+    tr: { x: (c.tr.x / 100) * width, y: (c.tr.y / 100) * height },
+    br: { x: (c.br.x / 100) * width, y: (c.br.y / 100) * height },
+    bl: { x: (c.bl.x / 100) * width, y: (c.bl.y / 100) * height }
   };
 }
 
@@ -930,67 +935,97 @@ function drawCropCanvas() {
 
   ctx.drawImage(off, 0, 0);
 
-  const { rx, ry, rw, rh, handles } = getCropHandlePoints(canvas);
+  const pts = getPixelCorners(canvas.width, canvas.height);
+  const ordered = [pts.tl, pts.tr, pts.br, pts.bl];
 
-  // Darken outside selection
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-  ctx.fillRect(0, 0, canvas.width, ry);
-  ctx.fillRect(0, ry + rh, canvas.width, canvas.height - (ry + rh));
-  ctx.fillRect(0, ry, rx, rh);
-  ctx.fillRect(rx + rw, ry, canvas.width - (rx + rw), rh);
-
-  // Selection border
-  const scaleFactor = Math.max(1, canvas.width / 360);
-  ctx.strokeStyle = '#e2c282';
-  ctx.lineWidth = 2.5 * scaleFactor;
-  ctx.strokeRect(rx, ry, rw, rh);
-
-  // Subtle dashed rule-of-thirds guide inside selection
+  // Darken everything outside the 4-corner polygon
   ctx.save();
-  ctx.strokeStyle = 'rgba(226, 194, 130, 0.32)';
-  ctx.lineWidth = 1 * scaleFactor;
-  ctx.setLineDash([4 * scaleFactor, 4 * scaleFactor]);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
   ctx.beginPath();
-  ctx.moveTo(rx + rw / 2, ry);
-  ctx.lineTo(rx + rw / 2, ry + rh);
-  ctx.moveTo(rx, ry + rh / 2);
-  ctx.lineTo(rx + rw, ry + rh / 2);
+  ctx.rect(0, 0, canvas.width, canvas.height);
+  ctx.moveTo(ordered[0].x, ordered[0].y);
+  for (let i = 1; i < 4; i++) ctx.lineTo(ordered[i].x, ordered[i].y);
+  ctx.closePath();
+  ctx.fill('evenodd');
+  ctx.restore();
+
+  const sf = Math.max(1, canvas.width / 360);
+
+  // Subtle dashed center guidelines to help align tilted text
+  const midTop = { x: (pts.tl.x + pts.tr.x) / 2, y: (pts.tl.y + pts.tr.y) / 2 };
+  const midBot = { x: (pts.bl.x + pts.br.x) / 2, y: (pts.bl.y + pts.br.y) / 2 };
+  const midLeft = { x: (pts.tl.x + pts.bl.x) / 2, y: (pts.tl.y + pts.bl.y) / 2 };
+  const midRight = { x: (pts.tr.x + pts.br.x) / 2, y: (pts.tr.y + pts.br.y) / 2 };
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 194, 130, 0.35)';
+  ctx.lineWidth = 1.2 * sf;
+  ctx.setLineDash([5 * sf, 5 * sf]);
+  ctx.beginPath();
+  ctx.moveTo(midTop.x, midTop.y);
+  ctx.lineTo(midBot.x, midBot.y);
+  ctx.moveTo(midLeft.x, midLeft.y);
+  ctx.lineTo(midRight.x, midRight.y);
   ctx.stroke();
   ctx.restore();
 
-  // Draw 8 draggable handle nodes
-  const nodeRadius = 7.5 * scaleFactor;
-  handles.forEach(h => {
+  // Gold polygon outline
+  ctx.strokeStyle = '#e2c282';
+  ctx.lineWidth = 2.6 * sf;
+  ctx.beginPath();
+  ctx.moveTo(ordered[0].x, ordered[0].y);
+  for (let i = 1; i < 4; i++) ctx.lineTo(ordered[i].x, ordered[i].y);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Draw 4 large draggable corner nodes
+  const keys = ['tl', 'tr', 'br', 'bl'];
+  const nodeRadius = 9.5 * sf;
+  keys.forEach(key => {
+    const p = pts[key];
+    const active = state.crop.dragMode === key;
     ctx.beginPath();
-    ctx.arc(h.x, h.y, nodeRadius, 0, Math.PI * 2);
-    ctx.fillStyle = '#e2c282';
+    ctx.arc(p.x, p.y, active ? nodeRadius * 1.25 : nodeRadius, 0, Math.PI * 2);
+    ctx.fillStyle = active ? '#fff3c4' : '#e2c282';
     ctx.fill();
-    ctx.lineWidth = 2.5 * scaleFactor;
+    ctx.lineWidth = 2.8 * sf;
     ctx.strokeStyle = '#14110f';
     ctx.stroke();
   });
 }
 
+function pointInPolygon(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi > py) !== (yj > py)) &&
+      (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
 function hitTestCrop(canvas, px, py) {
   const rect = canvas.getBoundingClientRect();
   const displayScale = canvas.width / Math.max(1, rect.width);
-  const hitRadius = 26 * displayScale; // generous touch target (~26px on screen)
-  const { rx, ry, rw, rh, handles } = getCropHandlePoints(canvas);
+  const hitRadius = 30 * displayScale; // generous touch target on phones
+  const pts = getPixelCorners(canvas.width, canvas.height);
 
-  // 1. Check handle nodes first
+  // 1. Check 4 corner nodes first
   let closest = null;
   let minDist = hitRadius;
-  for (const h of handles) {
-    const d = Math.hypot(px - h.x, py - h.y);
+  for (const key of ['tl', 'tr', 'br', 'bl']) {
+    const d = Math.hypot(px - pts[key].x, py - pts[key].y);
     if (d <= minDist) {
       minDist = d;
-      closest = h.id;
+      closest = key;
     }
   }
   if (closest) return closest;
 
-  // 2. Check inside selection box (drag to move entire box)
-  if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) {
+  // 2. Check inside quad to move entire frame
+  if (pointInPolygon(px, py, [pts.tl, pts.tr, pts.br, pts.bl])) {
     return 'move';
   }
   return null;
@@ -1012,23 +1047,19 @@ function bindCanvasDrag() {
     };
   };
 
-  const cursorMap = {
-    nw: 'nwse-resize', se: 'nwse-resize',
-    ne: 'nesw-resize', sw: 'nesw-resize',
-    n: 'ns-resize', s: 'ns-resize',
-    e: 'ew-resize', w: 'ew-resize',
-    move: 'move'
-  };
-
   const onDown = (ev) => {
     if (!state.crop.img) return;
     const pt = getCoords(ev);
     const mode = hitTestCrop(canvas, pt.px, pt.py);
-    if (!mode) return; // Tapping outside will NOT erase the box
+    if (!mode) return; // Tapping outside does NOT erase the selection
     ev.preventDefault();
     state.crop.dragMode = mode;
     state.crop.startPt = { x: pt.pctX, y: pt.pctY };
-    state.crop.startRect = { x: state.crop.x, y: state.crop.y, w: state.crop.w, h: state.crop.h };
+    const c = state.crop.corners;
+    state.crop.startCorners = {
+      tl: { ...c.tl }, tr: { ...c.tr }, br: { ...c.br }, bl: { ...c.bl }
+    };
+    drawCropCanvas();
   };
 
   const onMove = (ev) => {
@@ -1038,51 +1069,39 @@ function bindCanvasDrag() {
     if (!state.crop.dragMode) {
       if (!ev.touches) {
         const hover = hitTestCrop(canvas, pt.px, pt.py);
-        canvas.style.cursor = cursorMap[hover] || 'default';
+        canvas.style.cursor = hover === 'move' ? 'move' : hover ? 'grab' : 'default';
       }
       return;
     }
 
     ev.preventDefault();
-    const dx = pt.pctX - state.crop.startPt.x;
-    const dy = pt.pctY - state.crop.startPt.y;
-    const r = state.crop.startRect;
     const mode = state.crop.dragMode;
-    const minW = 5, minH = 10;
-
-    let nx = r.x, ny = r.y, nw = r.w, nh = r.h;
+    const sc = state.crop.startCorners;
 
     if (mode === 'move') {
-      nx = Math.max(0, Math.min(100 - r.w, r.x + dx));
-      ny = Math.max(0, Math.min(100 - r.h, r.y + dy));
-    } else {
-      if (mode.includes('w')) {
-        const right = r.x + r.w;
-        nx = Math.max(0, Math.min(right - minW, r.x + dx));
-        nw = right - nx;
-      }
-      if (mode.includes('e')) {
-        nw = Math.max(minW, Math.min(100 - r.x, r.w + dx));
-      }
-      if (mode.includes('n')) {
-        const bottom = r.y + r.h;
-        ny = Math.max(0, Math.min(bottom - minH, r.y + dy));
-        nh = bottom - ny;
-      }
-      if (mode.includes('s')) {
-        nh = Math.max(minH, Math.min(100 - r.y, r.h + dy));
-      }
-    }
+      let dx = pt.pctX - state.crop.startPt.x;
+      let dy = pt.pctY - state.crop.startPt.y;
+      const xs = [sc.tl.x, sc.tr.x, sc.br.x, sc.bl.x];
+      const ys = [sc.tl.y, sc.tr.y, sc.br.y, sc.bl.y];
+      dx = Math.max(-Math.min(...xs), Math.min(100 - Math.max(...xs), dx));
+      dy = Math.max(-Math.min(...ys), Math.min(100 - Math.max(...ys), dy));
 
-    state.crop.x = nx;
-    state.crop.y = ny;
-    state.crop.w = nw;
-    state.crop.h = nh;
-    syncCropSliders();
+      for (const k of ['tl', 'tr', 'br', 'bl']) {
+        state.crop.corners[k].x = sc[k].x + dx;
+        state.crop.corners[k].y = sc[k].y + dy;
+      }
+    } else {
+      state.crop.corners[mode].x = pt.pctX;
+      state.crop.corners[mode].y = pt.pctY;
+    }
     drawCropCanvas();
   };
 
-  const onUp = () => { state.crop.dragMode = null; };
+  const onUp = () => {
+    if (!state.crop.dragMode) return;
+    state.crop.dragMode = null;
+    drawCropCanvas();
+  };
 
   canvas.addEventListener('mousedown', onDown);
   window.addEventListener('mousemove', onMove);
@@ -1092,23 +1111,92 @@ function bindCanvasDrag() {
   window.addEventListener('touchend', onUp);
 }
 
+// Perspective unwarp (projective homography with bilinear pixel sampling)
 function applyCroppedSpine() {
   if (!state.crop.img) return;
   const off = getRotatedOffscreen();
-  const rx = (state.crop.x / 100) * off.width;
-  const ry = (state.crop.y / 100) * off.height;
-  const rw = Math.max(10, Math.min(off.width - rx, (state.crop.w / 100) * off.width));
-  const rh = Math.max(20, Math.min(off.height - ry, (state.crop.h / 100) * off.height));
+  const srcW = off.width;
+  const srcH = off.height;
+  const srcData = off.getContext('2d').getImageData(0, 0, srcW, srcH).data;
 
-  const targetH = Math.min(560, rh);
-  const targetW = Math.max(36, Math.round((rw / rh) * targetH));
+  const pts = getPixelCorners(srcW, srcH);
+  const p0 = pts.tl, p1 = pts.tr, p2 = pts.br, p3 = pts.bl;
+
+  // Determine natural upright spine dimensions from the 4 edges
+  const topW = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+  const botW = Math.hypot(p2.x - p3.x, p2.y - p3.y);
+  const leftH = Math.hypot(p3.x - p0.x, p3.y - p0.y);
+  const rightH = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+  const rawW = Math.max(10, (topW + botW) / 2);
+  const rawH = Math.max(20, (leftH + rightH) / 2);
+  const targetH = Math.min(560, Math.round(rawH));
+  const targetW = Math.max(36, Math.round((rawW / rawH) * targetH));
+
+  // Projective transform coefficients mapping unit square (u, v) -> quad (p0, p1, p2, p3)
+  const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+  const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+  const det = dx1 * dy2 - dx2 * dy1;
+
+  let g = 0, h = 0;
+  if (Math.abs(det) > 1e-6) {
+    g = (dx3 * dy2 - dx2 * dy3) / det;
+    h = (dx1 * dy3 - dx3 * dy1) / det;
+  }
+
+  const a = p1.x - p0.x + g * p1.x;
+  const b = p3.x - p0.x + h * p3.x;
+  const c = p0.x;
+  const d = p1.y - p0.y + g * p1.y;
+  const e = p3.y - p0.y + h * p3.y;
+  const f = p0.y;
 
   const out = document.createElement('canvas');
   out.width = targetW;
   out.height = targetH;
-  out.getContext('2d').drawImage(off, rx, ry, rw, rh, 0, 0, targetW, targetH);
+  const outCtx = out.getContext('2d');
+  const outImg = outCtx.createImageData(targetW, targetH);
+  const outData = outImg.data;
 
-  document.getElementById('bookSpineData').value = out.toDataURL('image/jpeg', 0.82);
+  const invW = targetW > 1 ? 1 / (targetW - 1) : 0;
+  const invH = targetH > 1 ? 1 / (targetH - 1) : 0;
+
+  for (let y = 0; y < targetH; y++) {
+    const v = y * invH;
+    for (let x = 0; x < targetW; x++) {
+      const u = x * invW;
+      const denom = g * u + h * v + 1;
+      const sx = (a * u + b * v + c) / denom;
+      const sy = (d * u + e * v + f) / denom;
+
+      // Bilinear sampling for crisp straightened text
+      const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(sx)));
+      const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(sy)));
+      const x1 = Math.min(srcW - 1, x0 + 1);
+      const y1 = Math.min(srcH - 1, y0 + 1);
+      const fx = Math.max(0, Math.min(1, sx - x0));
+      const fy = Math.max(0, Math.min(1, sy - y0));
+
+      const i00 = (y0 * srcW + x0) * 4;
+      const i10 = (y0 * srcW + x1) * 4;
+      const i01 = (y1 * srcW + x0) * 4;
+      const i11 = (y1 * srcW + x1) * 4;
+
+      const w00 = (1 - fx) * (1 - fy);
+      const w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy;
+      const w11 = fx * fy;
+
+      const dstIdx = (y * targetW + x) * 4;
+      outData[dstIdx]     = srcData[i00] * w00     + srcData[i10] * w10     + srcData[i01] * w01     + srcData[i11] * w11;
+      outData[dstIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+      outData[dstIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+      outData[dstIdx + 3] = 255;
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  document.getElementById('bookSpineData').value = out.toDataURL('image/jpeg', 0.84);
   updateVisualPreviews();
   closeModal('cropperModal');
 }
