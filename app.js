@@ -382,6 +382,9 @@ function switchView(viewName) {
     btn.classList.toggle("active", btn.dataset.view === viewName);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
+   if (viewName === "shelf") {
+    renderBookcase();
+  }
   if (viewName === "discover" && !$("discoverSuggestionsGrid").children.length) {
     loadDiscoverSuggestions(ui.discoverSubject);
   }
@@ -844,11 +847,41 @@ function renderBookcase() {
     return;
   }
 
-  const perRow = window.innerWidth < 680 ? 7 : 13;
+  const containerStyles = getComputedStyle(container);
+  const cPadX = (parseFloat(containerStyles.paddingLeft) || 0) + (parseFloat(containerStyles.paddingRight) || 0);
+  const existingItems = container.querySelector(".shelf-items");
+  const itemStyles = existingItems ? getComputedStyle(existingItems) : null;
+  const iPadX = itemStyles
+    ? (parseFloat(itemStyles.paddingLeft) || 0) + (parseFloat(itemStyles.paddingRight) || 0)
+    : 48;
+  const gap = itemStyles ? (parseFloat(itemStyles.columnGap || itemStyles.gap) || 4) : 4;
+
+  const innerFromExisting = existingItems && existingItems.clientWidth > 0
+    ? existingItems.clientWidth - iPadX
+    : 0;
+  const innerFromContainer = container.clientWidth > 0
+    ? container.clientWidth - cPadX - iPadX
+    : 0;
+  const fallbackWidth = Math.min(1160, Math.max(260, window.innerWidth - 96));
+  const maxRowWidth = Math.max(200, (innerFromExisting || innerFromContainer || fallbackWidth) - 12);
+
   const rows = [];
-  for (let i = 0; i < filtered.length; i += perRow) {
-    rows.push(filtered.slice(i, i + perRow));
+  let currentRow = [];
+  let usedWidth = 0;
+
+  for (const item of filtered) {
+    const w = getShelfItemWidth(item, bookMap);
+    const needed = currentRow.length === 0 ? w : gap + w;
+    if (currentRow.length > 0 && usedWidth + needed > maxRowWidth) {
+      rows.push(currentRow);
+      currentRow = [item];
+      usedWidth = w;
+    } else {
+      currentRow.push(item);
+      usedWidth += needed;
+    }
   }
+  if (currentRow.length) rows.push(currentRow);
   if (rows.length < 2) rows.push([]);
 
   container.innerHTML = rows.map((row) => `
