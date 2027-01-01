@@ -1439,20 +1439,53 @@ function initDecorModal() {
 }
 
 // ==================== IMPORT / EXPORT ====================
+// ==================== IMPORT / EXPORT ====================
+function detectDelimiter(text) {
+  const line = text.split(/\r?\n/).find((l) => l.trim().length > 0) || "";
+  const counts = { ",": 0, ";": 0, "\t": 0 };
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') inQ = !inQ;
+    else if (!inQ && ch in counts) counts[ch]++;
+  }
+  if (counts["\t"] > counts[","] && counts["\t"] >= counts[";"]) return "\t";
+  if (counts[";"] > counts[","]) return ";";
+  return ",";
+}
+
 function parseCsv(text) {
+  const clean = String(text || "").replace(/^\uFEFF/, "");
+  const delim = detectDelimiter(clean);
   const rows = [];
   let row = [], cell = "", inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i], next = text[i + 1];
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i], next = clean[i + 1];
     if (ch === '"' && inQ && next === '"') { cell += '"'; i++; }
     else if (ch === '"') inQ = !inQ;
-    else if (ch === "," && !inQ) { row.push(cell.trim()); cell = ""; }
+    else if (ch === delim && !inQ) { row.push(cell.trim()); cell = ""; }
     else if ((ch === "\n" || ch === "\r") && !inQ) {
-      if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); row = []; cell = ""; }
+      if (ch === "\r" && next === "\n") i++;
+      row.push(cell.trim());
+      if (row.some((c) => c.length > 0)) rows.push(row);
+      row = [];
+      cell = "";
     } else cell += ch;
   }
-  if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
+  if (cell.length || row.length) {
+    row.push(cell.trim());
+    if (row.some((c) => c.length > 0)) rows.push(row);
+  }
   return rows;
+}
+
+function findCol(headers, exactList, partialList = [], excludeList = []) {
+  const exact = headers.findIndex((h) => exactList.includes(h));
+  if (exact >= 0) return exact;
+  return headers.findIndex((h) =>
+    partialList.some((n) => h.includes(n)) &&
+    !excludeList.some((ex) => h.includes(ex))
+  );
 }
 
 function initBackupAndImport() {
@@ -1463,29 +1496,53 @@ function initBackupAndImport() {
     reader.onload = () => {
       const rows = parseCsv(reader.result);
       if (rows.length < 2) { $("csvStatus").textContent = "CSV appears empty."; return; }
-      const headers = rows[0].map((h) => h.toLowerCase());
-      const col = (...names) => headers.findIndex((h) => names.some((n) => h.includes(n)));
 
-      const iTitle = col("title");
-      const iAuthor = col("author");
-      const iRating = col("my rating", "rating");
-      const iPages = col("number of pages", "pages");
-      const iShelf = col("exclusive shelf", "status", "shelf");
-      const iReadDate = col("date read", "date finished");
-      const iReview = col("my review", "notes");
-      const iIsbn = col("isbn13", "isbn");
+      const norm = (h) => h.toLowerCase().replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
+      let headerRowIdx = -1;
+      let headers = [];
+      let iTitle = -1;
 
-      if (iTitle < 0) { $("csvStatus").textContent = "Could not find a Title column."; return; }
+      // Scan the first 10 non-empty rows to skip spreadsheet title/banner rows
+      for (let i = 0; i < Math.min(10, rows.length); i++) {
+        const candidate = rows[i].map(norm);
+        const tIdx = findCol(
+          candidate,
+          ["title", "book title", "book name", "book", "name", "novel", "work"],
+          ["book title", "title"],
+          ["subtitle"]
+        );
+        if (tIdx >= 0) {
+          headerRowIdx = i;
+          headers = candidate;
+          iTitle = tIdx;
+          break;
+        }
+      }
+
+      if (headerRowIdx < 0) {
+        const sample = rows[0].slice(0, 6).join(", ");
+        $("csvStatus").textContent = `Could not find a Title column. Row 1 headers seen: ${sample || "(empty)"}`;
+        return;
+      }
+
+      const iAuthor = findCol(headers, ["author", "authors", "writer", "author name"], ["author", "writer"]);
+      const iRating = findCol(headers, ["my rating", "rating", "star rating", "stars", "score"], ["my rating", "star rating", "rating"]);
+      const iPages = findCol(headers, ["number of pages", "page count", "total pages", "pages", "length"], ["number of pages", "page count", "pages"]);
+      const iShelf = findCol(headers, ["exclusive shelf", "read status", "status", "shelf", "state"], ["exclusive shelf", "read status", "status", "shelf"]);
+      const iReadDate = findCol(headers, ["date read", "last date read", "date finished", "finished date", "completed", "date"], ["date read", "date finished", "finished"]);
+      const iReview = findCol(headers, ["my review", "review", "notes", "thoughts", "comments"], ["my review", "notes", "review"]);
+      const iIsbn13 = findCol(headers, ["isbn13", "isbn 13", "isbn uid"], ["isbn13", "isbn 13"]);
+      const iIsbn = iIsbn13 >= 0 ? iIsbn13 : findCol(headers, ["isbn", "isbn10", "isbn 10"], ["isbn"]);
 
       let added = 0;
-      for (let r = 1; r < rows.length; r++) {
+      for (let r = headerRowIdx + 1; r < rows.length; r++) {
         const line = rows[r];
         const title = line[iTitle];
         if (!title) continue;
         const rawShelf = (line[iShelf] || "").toLowerCase();
         const status = rawShelf.includes("currently") || rawShelf === "reading"
           ? "reading"
-          : rawShelf.includes("to-read") || rawShelf === "tbr"
+          : rawShelf.includes("to-read") || rawShelf.includes("to read") || rawShelf === "tbr"
             ? "tbr"
             : rawShelf.includes("dnf")
               ? "dnf"
