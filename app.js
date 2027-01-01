@@ -861,10 +861,12 @@ function renderBookcase() {
         persistState();
       });
     });
+    initShelfDragAndDrop(container);
   }
 }
 
 function renderShelfItemHtml(item, bookMap) {
+  const dragClass = ui.arrangeMode ? " is-shelf-draggable" : "";
   const controls = ui.arrangeMode
     ? `<div class="arrange-controls">
         <button class="arrange-btn" data-move-left="${item.id}" title="Move left">◀</button>
@@ -876,15 +878,15 @@ function renderShelfItemHtml(item, bookMap) {
   if (item.type === "decor") {
     if (item.customData) {
       return `
-        <div class="decor-slot">
+        <div class="decor-slot${dragClass}" data-shelf-item="${item.id}">
           ${controls}
-          <div class="decor-item custom-photo"><img src="${item.customData}" alt="Shelf object" /></div>
+          <div class="decor-item custom-photo"><img src="${item.customData}" alt="Shelf object" draggable="false" /></div>
         </div>
       `;
     }
     const preset = CURATED_DECOR.find((d) => d.id === item.decorType) || CURATED_DECOR[0];
     return `
-      <div class="decor-slot">
+      <div class="decor-slot${dragClass}" data-shelf-item="${item.id}">
         ${controls}
         <div class="decor-item" title="${preset.label}">${preset.svg}</div>
       </div>
@@ -899,18 +901,18 @@ function renderShelfItemHtml(item, bookMap) {
 
   if (b.spineData) {
     return `
-      <div class="spine-slot">
+      <div class="spine-slot${dragClass}" data-shelf-item="${item.id}">
         ${controls}
         <div class="book-spine has-photo" style="height:${height}px" data-shelf-book="${b.id}" title="${escapeHtml(b.title)} — ${escapeHtml(b.author)}">
           ${lentDot}
-          <img src="${b.spineData}" alt="${escapeHtml(b.title)}" />
+          <img src="${b.spineData}" alt="${escapeHtml(b.title)}" draggable="false" />
         </div>
       </div>
     `;
   }
 
   return `
-    <div class="spine-slot">
+    <div class="spine-slot${dragClass}" data-shelf-item="${item.id}">
       ${controls}
       <div class="book-spine" style="height:${height}px;width:${width}px;background:${b.spineColor || hashColor(b.title)}" data-shelf-book="${b.id}" title="${escapeHtml(b.title)} — ${escapeHtml(b.author)}">
         ${lentDot}
@@ -928,6 +930,144 @@ function moveShelfItem(id, dir) {
   if (idx < 0 || next < 0 || next >= state.shelfOrder.length) return;
   [state.shelfOrder[idx], state.shelfOrder[next]] = [state.shelfOrder[next], state.shelfOrder[idx]];
   persistState();
+}
+
+function reorderShelfItem(dragId, targetId, insertAfter) {
+  if (!dragId || !targetId || dragId === targetId) return;
+  const prevIdx = state.shelfOrder.findIndex((i) => i.id === dragId);
+  if (prevIdx < 0) return;
+
+  const [moved] = state.shelfOrder.splice(prevIdx, 1);
+  let toIdx = state.shelfOrder.findIndex((i) => i.id === targetId);
+  if (toIdx < 0) {
+    state.shelfOrder.splice(prevIdx, 0, moved);
+    return;
+  }
+  if (insertAfter) toIdx += 1;
+  if (toIdx === prevIdx) {
+    state.shelfOrder.splice(prevIdx, 0, moved);
+    return;
+  }
+  state.shelfOrder.splice(toIdx, 0, moved);
+  persistState();
+}
+
+function initShelfDragAndDrop(container) {
+  let dragId = null;
+  let dragSlot = null;
+  let ghost = null;
+  let startX = 0;
+  let startY = 0;
+  let started = false;
+  let dropTarget = null;
+
+  const clearIndicator = () => {
+    if (dropTarget?.el) {
+      dropTarget.el.classList.remove("drop-before", "drop-after");
+    }
+    dropTarget = null;
+  };
+
+  const resolveDrop = (clientX, clientY) => {
+    const elUnder = document.elementFromPoint(clientX, clientY);
+    if (!elUnder || !container.contains(elUnder)) return null;
+
+    let slot = elUnder.closest("[data-shelf-item]");
+    if (!slot) {
+      const row = elUnder.closest(".shelf-row");
+      const rowSlots = row ? Array.from(row.querySelectorAll("[data-shelf-item]")) : [];
+      if (!rowSlots.length) {
+        const allSlots = Array.from(container.querySelectorAll("[data-shelf-item]"));
+        const last = allSlots[allSlots.length - 1];
+        if (!last || last === dragSlot) return null;
+        return { id: last.dataset.shelfItem, insertAfter: true, el: last };
+      }
+      let closest = null;
+      let bestDist = Infinity;
+      for (const s of rowSlots) {
+        const r = s.getBoundingClientRect();
+        const dist = Math.abs(clientX - (r.left + r.width / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          closest = s;
+        }
+      }
+      slot = closest;
+    }
+
+    if (!slot || slot === dragSlot) return null;
+    const rect = slot.getBoundingClientRect();
+    const insertAfter = clientX >= rect.left + rect.width / 2;
+    return { id: slot.dataset.shelfItem, insertAfter, el: slot };
+  };
+
+  const onMove = (e) => {
+    if (!dragSlot) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!started) {
+      if (Math.hypot(dx, dy) < 4) return;
+      started = true;
+      const rect = dragSlot.getBoundingClientRect();
+      ghost = dragSlot.cloneNode(true);
+      ghost.querySelector(".arrange-controls")?.remove();
+      ghost.classList.add("shelf-drag-ghost");
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.height = `${rect.height}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      document.body.appendChild(ghost);
+      dragSlot.classList.add("is-dragging");
+    }
+
+    if (e.cancelable) e.preventDefault();
+    ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.04)`;
+
+    const next = resolveDrop(e.clientX, e.clientY);
+    if (next?.el !== dropTarget?.el || next?.insertAfter !== dropTarget?.insertAfter) {
+      clearIndicator();
+      if (next) {
+        next.el.classList.add(next.insertAfter ? "drop-after" : "drop-before");
+        dropTarget = next;
+      }
+    }
+  };
+
+  const finish = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", finish);
+    window.removeEventListener("pointercancel", finish);
+
+    const target = dropTarget ? { id: dropTarget.id, insertAfter: dropTarget.insertAfter } : null;
+    const movedId = dragId;
+
+    clearIndicator();
+    if (ghost) { ghost.remove(); ghost = null; }
+    if (dragSlot) { dragSlot.classList.remove("is-dragging"); dragSlot = null; }
+    dragId = null;
+
+    if (started && movedId && target) {
+      reorderShelfItem(movedId, target.id, target.insertAfter);
+    }
+    started = false;
+  };
+
+  container.querySelectorAll("[data-shelf-item]").forEach((slot) => {
+    slot.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target.closest(".arrange-controls")) return;
+      e.preventDefault();
+      dragId = slot.dataset.shelfItem;
+      dragSlot = slot;
+      startX = e.clientX;
+      startY = e.clientY;
+      started = false;
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
+    });
+  });
 }
 
 // ==================== CATALOGUE VIEW ====================
