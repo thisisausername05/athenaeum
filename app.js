@@ -412,8 +412,11 @@ function renderHome() {
   $("goalYearLabel").textContent = `${CURRENT_YEAR} Reading Ledger`;
 
    const finishedThisYear = state.books.filter(
-    (b) => b.status === "finished" && (!b.dateFinished || b.dateFinished.startsWith(String(CURRENT_YEAR)))
-   );
+    (b) =>
+      b.status === "finished" &&
+      typeof b.dateFinished === "string" &&
+      b.dateFinished.startsWith(String(CURRENT_YEAR))
+  );
   const pagesThisYear = finishedThisYear.reduce((s, b) => s + (Number(b.totalPages) || 0), 0);
 
   $("metricBooksYear").textContent = finishedThisYear.length;
