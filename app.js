@@ -5,7 +5,7 @@
 
 // Optional: Paste your Firebase Web App config here to enable live cloud sync.
 // Leave apiKey empty to run in fast Local-Only mode.
-const firebaseConfig = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBNZBS4ISN-McZS1s2id6HjhOA5K6qhQp0",
   authDomain: "my-library-5bb3b.firebaseapp.com",
   projectId: "my-library-5bb3b",
