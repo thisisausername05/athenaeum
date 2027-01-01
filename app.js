@@ -1,5 +1,5 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Dark Academia Book Tracker (v1)
+   THE ATHENAEUM — Personal Dark Academia Book Tracker (v1.1)
    ========================================================= */
 
 const DB_NAME = 'AthenaeumLibraryDB';
@@ -119,8 +119,9 @@ const state = {
     img: null,
     rotation: 0,
     x: 35, y: 5, w: 30, h: 90,
-    dragging: false,
-    startX: 0, startY: 0
+    dragMode: null, // 'move', 'nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'
+    startPt: null,
+    startRect: null
   }
 };
 
@@ -325,6 +326,7 @@ function bindEvents() {
     document.getElementById(id).addEventListener('input', (e) => {
       const key = id.replace('crop', '').toLowerCase();
       state.crop[key] = Number(e.target.value);
+      clampCropRect();
       drawCropCanvas();
     });
   });
@@ -443,7 +445,6 @@ function renderBookshelf() {
     return b.status === filter;
   });
 
-  // Merge books and decorations in shelf order
   const combined = [
     ...filteredBooks.map(b => ({ kind: 'book', item: b, order: b.shelfOrder || 0 })),
     ...state.decorations.map(d => ({ kind: 'decor', item: d, order: d.shelfOrder || 0 }))
@@ -461,13 +462,11 @@ function renderBookshelf() {
     return;
   }
 
-  // Split into shelves (~12 items per shelf on desktop, naturally scrollable on mobile)
   const itemsPerShelf = window.innerWidth < 700 ? 8 : 13;
   const rows = [];
   for (let i = 0; i < combined.length; i += itemsPerShelf) {
     rows.push(combined.slice(i, i + itemsPerShelf));
   }
-  // Always show at least 2 shelves for that cozy bookcase look
   while (rows.length < 2) rows.push([]);
 
   bookcase.innerHTML = rows.map(row => {
@@ -491,18 +490,28 @@ function renderBookshelf() {
 
       const b = entry.item;
       const pages = Number(b.totalPages) || 280;
-      const width = Math.max(30, Math.min(58, Math.round(24 + pages / 20)));
-      // Slight natural height variation per book
       const hash = (b.title || '').length * 13 + (pages % 29);
-      const height = 165 + (hash % 42);
+      const height = 175 + (hash % 32);
       const isAway = b.possession === 'lent' || b.possession === 'borrowed';
 
-      const inner = b.spineData
-        ? `<img src="${b.spineData}" alt="${esc(b.title)}" />`
-        : `<span class="spine-band top"></span>
-           <span class="auto-spine-text">${esc(b.title)}</span>
-           <span class="spine-band bot"></span>`;
+      if (b.spineData) {
+        // Uploaded spine photo: automatically adapts width to match the cropped spine's exact proportions
+        return `
+          <div class="spine-slot">
+            ${arrangeHtml}
+            <div class="book-spine has-photo"
+                 data-open-book="${b.id}"
+                 title="${esc(b.title)} — ${esc(b.author)}${b.rating ? ' · ' + b.rating + '★' : ''}"
+                 style="height:${height}px;">
+              ${isAway ? '<span class="spine-lent-dot" title="Lent out or borrowed"></span>' : ''}
+              <img src="${b.spineData}" alt="${esc(b.title)}" />
+            </div>
+          </div>
+        `;
+      }
 
+      // Auto-generated spine (when no photo is uploaded)
+      const width = Math.max(30, Math.min(58, Math.round(24 + pages / 20)));
       return `
         <div class="spine-slot">
           ${arrangeHtml}
@@ -511,7 +520,9 @@ function renderBookshelf() {
                title="${esc(b.title)} — ${esc(b.author)}${b.rating ? ' · ' + b.rating + '★' : ''}"
                style="width:${width}px; height:${height}px; background:${esc(b.spineColor || '#4a2525')};">
             ${isAway ? '<span class="spine-lent-dot" title="Lent out or borrowed"></span>' : ''}
-            ${inner}
+            <span class="spine-band top"></span>
+            <span class="auto-spine-text">${esc(b.title)}</span>
+            <span class="spine-band bot"></span>
           </div>
         </div>
       `;
@@ -525,14 +536,12 @@ function renderBookshelf() {
     `;
   }).join('');
 
-  // Bind clicks on spines
   bookcase.querySelectorAll('[data-open-book]').forEach(el => {
     el.addEventListener('click', () => {
       if (!state.arrangeMode) openBookModal(el.dataset.openBook);
     });
   });
 
-  // Bind rearrange arrows
   bookcase.querySelectorAll('[data-move]').forEach(btn => {
     btn.addEventListener('click', () => moveShelfItem(btn.dataset.kind, btn.dataset.id, btn.dataset.move));
   });
@@ -557,7 +566,6 @@ async function moveShelfItem(kind, id, direction) {
   const swapIdx = direction === 'left' ? idx - 1 : idx + 1;
   if (idx < 0 || swapIdx < 0 || swapIdx >= all.length) return;
 
-  // Swap positions in array and normalize shelfOrder values
   [all[idx], all[swapIdx]] = [all[swapIdx], all[idx]];
   for (let i = 0; i < all.length; i++) {
     all[i].item.shelfOrder = (i + 1) * 10;
@@ -825,10 +833,11 @@ async function handleBookDelete() {
   renderAll();
 }
 
-/* ==================== SPINE PHOTO CROPPER ==================== */
+/* ==================== SPINE PHOTO CROPPER (DRAGGABLE NODES) ==================== */
 function openCropperModal() {
   state.crop.img = null;
   state.crop.rotation = 0;
+  state.crop.dragMode = null;
   document.getElementById('spineFileInput').value = '';
   document.getElementById('cropperWorkspace').classList.add('hidden');
   document.getElementById('btnRotateSpine').classList.add('hidden');
@@ -845,7 +854,7 @@ function handleSpineFileSelect(e) {
     img.onload = () => {
       state.crop.img = img;
       state.crop.rotation = 0;
-      state.crop.x = 35; state.crop.y = 5; state.crop.w = 30; state.crop.h = 90;
+      state.crop.x = 35; state.crop.y = 8; state.crop.w = 30; state.crop.h = 84;
       syncCropSliders();
       document.getElementById('cropperWorkspace').classList.remove('hidden');
       document.getElementById('btnRotateSpine').classList.remove('hidden');
@@ -855,6 +864,14 @@ function handleSpineFileSelect(e) {
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+function clampCropRect() {
+  const c = state.crop;
+  c.w = Math.max(5, Math.min(100, c.w));
+  c.h = Math.max(10, Math.min(100, c.h));
+  c.x = Math.max(0, Math.min(100 - c.w, c.x));
+  c.y = Math.max(0, Math.min(100 - c.h, c.y));
 }
 
 function syncCropSliders() {
@@ -883,6 +900,26 @@ function getRotatedOffscreen() {
   return off;
 }
 
+function getCropHandlePoints(canvas) {
+  const rx = (state.crop.x / 100) * canvas.width;
+  const ry = (state.crop.y / 100) * canvas.height;
+  const rw = (state.crop.w / 100) * canvas.width;
+  const rh = (state.crop.h / 100) * canvas.height;
+  return {
+    rx, ry, rw, rh,
+    handles: [
+      { id: 'nw', x: rx, y: ry },
+      { id: 'n',  x: rx + rw / 2, y: ry },
+      { id: 'ne', x: rx + rw, y: ry },
+      { id: 'e',  x: rx + rw, y: ry + rh / 2 },
+      { id: 'se', x: rx + rw, y: ry + rh },
+      { id: 's',  x: rx + rw / 2, y: ry + rh },
+      { id: 'sw', x: rx, y: ry + rh },
+      { id: 'w',  x: rx, y: ry + rh / 2 }
+    ]
+  };
+}
+
 function drawCropCanvas() {
   if (!state.crop.img) return;
   const off = getRotatedOffscreen();
@@ -893,61 +930,165 @@ function drawCropCanvas() {
 
   ctx.drawImage(off, 0, 0);
 
-  // Darken outside crop box
-  const rx = (state.crop.x / 100) * canvas.width;
-  const ry = (state.crop.y / 100) * canvas.height;
-  const rw = Math.min(canvas.width - rx, (state.crop.w / 100) * canvas.width);
-  const rh = Math.min(canvas.height - ry, (state.crop.h / 100) * canvas.height);
+  const { rx, ry, rw, rh, handles } = getCropHandlePoints(canvas);
 
+  // Darken outside selection
   ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
   ctx.fillRect(0, 0, canvas.width, ry);
   ctx.fillRect(0, ry + rh, canvas.width, canvas.height - (ry + rh));
   ctx.fillRect(0, ry, rx, rh);
   ctx.fillRect(rx + rw, ry, canvas.width - (rx + rw), rh);
 
+  // Selection border
+  const scaleFactor = Math.max(1, canvas.width / 360);
   ctx.strokeStyle = '#e2c282';
-  ctx.lineWidth = Math.max(2, canvas.width / 200);
+  ctx.lineWidth = 2.5 * scaleFactor;
   ctx.strokeRect(rx, ry, rw, rh);
+
+  // Subtle dashed rule-of-thirds guide inside selection
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226, 194, 130, 0.32)';
+  ctx.lineWidth = 1 * scaleFactor;
+  ctx.setLineDash([4 * scaleFactor, 4 * scaleFactor]);
+  ctx.beginPath();
+  ctx.moveTo(rx + rw / 2, ry);
+  ctx.lineTo(rx + rw / 2, ry + rh);
+  ctx.moveTo(rx, ry + rh / 2);
+  ctx.lineTo(rx + rw, ry + rh / 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw 8 draggable handle nodes
+  const nodeRadius = 7.5 * scaleFactor;
+  handles.forEach(h => {
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, nodeRadius, 0, Math.PI * 2);
+    ctx.fillStyle = '#e2c282';
+    ctx.fill();
+    ctx.lineWidth = 2.5 * scaleFactor;
+    ctx.strokeStyle = '#14110f';
+    ctx.stroke();
+  });
+}
+
+function hitTestCrop(canvas, px, py) {
+  const rect = canvas.getBoundingClientRect();
+  const displayScale = canvas.width / Math.max(1, rect.width);
+  const hitRadius = 26 * displayScale; // generous touch target (~26px on screen)
+  const { rx, ry, rw, rh, handles } = getCropHandlePoints(canvas);
+
+  // 1. Check handle nodes first
+  let closest = null;
+  let minDist = hitRadius;
+  for (const h of handles) {
+    const d = Math.hypot(px - h.x, py - h.y);
+    if (d <= minDist) {
+      minDist = d;
+      closest = h.id;
+    }
+  }
+  if (closest) return closest;
+
+  // 2. Check inside selection box (drag to move entire box)
+  if (px >= rx && px <= rx + rw && py >= ry && py <= ry + rh) {
+    return 'move';
+  }
+  return null;
 }
 
 function bindCanvasDrag() {
   const canvas = document.getElementById('cropCanvas');
-  const getPct = (ev) => {
+
+  const getCoords = (ev) => {
     const rect = canvas.getBoundingClientRect();
     const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
     const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    const pctX = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    const pctY = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
     return {
-      x: Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)),
-      y: Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100))
+      pctX, pctY,
+      px: (pctX / 100) * canvas.width,
+      py: (pctY / 100) * canvas.height
     };
+  };
+
+  const cursorMap = {
+    nw: 'nwse-resize', se: 'nwse-resize',
+    ne: 'nesw-resize', sw: 'nesw-resize',
+    n: 'ns-resize', s: 'ns-resize',
+    e: 'ew-resize', w: 'ew-resize',
+    move: 'move'
   };
 
   const onDown = (ev) => {
     if (!state.crop.img) return;
+    const pt = getCoords(ev);
+    const mode = hitTestCrop(canvas, pt.px, pt.py);
+    if (!mode) return; // Tapping outside will NOT erase the box
     ev.preventDefault();
-    const pt = getPct(ev);
-    state.crop.dragging = true;
-    state.crop.startX = pt.x;
-    state.crop.startY = pt.y;
+    state.crop.dragMode = mode;
+    state.crop.startPt = { x: pt.pctX, y: pt.pctY };
+    state.crop.startRect = { x: state.crop.x, y: state.crop.y, w: state.crop.w, h: state.crop.h };
   };
+
   const onMove = (ev) => {
-    if (!state.crop.dragging) return;
+    if (!state.crop.img) return;
+    const pt = getCoords(ev);
+
+    if (!state.crop.dragMode) {
+      if (!ev.touches) {
+        const hover = hitTestCrop(canvas, pt.px, pt.py);
+        canvas.style.cursor = cursorMap[hover] || 'default';
+      }
+      return;
+    }
+
     ev.preventDefault();
-    const pt = getPct(ev);
-    state.crop.x = Math.min(state.crop.startX, pt.x);
-    state.crop.y = Math.min(state.crop.startY, pt.y);
-    state.crop.w = Math.max(5, Math.abs(pt.x - state.crop.startX));
-    state.crop.h = Math.max(15, Math.abs(pt.y - state.crop.startY));
+    const dx = pt.pctX - state.crop.startPt.x;
+    const dy = pt.pctY - state.crop.startPt.y;
+    const r = state.crop.startRect;
+    const mode = state.crop.dragMode;
+    const minW = 5, minH = 10;
+
+    let nx = r.x, ny = r.y, nw = r.w, nh = r.h;
+
+    if (mode === 'move') {
+      nx = Math.max(0, Math.min(100 - r.w, r.x + dx));
+      ny = Math.max(0, Math.min(100 - r.h, r.y + dy));
+    } else {
+      if (mode.includes('w')) {
+        const right = r.x + r.w;
+        nx = Math.max(0, Math.min(right - minW, r.x + dx));
+        nw = right - nx;
+      }
+      if (mode.includes('e')) {
+        nw = Math.max(minW, Math.min(100 - r.x, r.w + dx));
+      }
+      if (mode.includes('n')) {
+        const bottom = r.y + r.h;
+        ny = Math.max(0, Math.min(bottom - minH, r.y + dy));
+        nh = bottom - ny;
+      }
+      if (mode.includes('s')) {
+        nh = Math.max(minH, Math.min(100 - r.y, r.h + dy));
+      }
+    }
+
+    state.crop.x = nx;
+    state.crop.y = ny;
+    state.crop.w = nw;
+    state.crop.h = nh;
     syncCropSliders();
     drawCropCanvas();
   };
-  const onUp = () => { state.crop.dragging = false; };
+
+  const onUp = () => { state.crop.dragMode = null; };
 
   canvas.addEventListener('mousedown', onDown);
   window.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onUp);
   canvas.addEventListener('touchstart', onDown, { passive: false });
-  canvas.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
   window.addEventListener('touchend', onUp);
 }
 
@@ -959,9 +1100,8 @@ function applyCroppedSpine() {
   const rw = Math.max(10, Math.min(off.width - rx, (state.crop.w / 100) * off.width));
   const rh = Math.max(20, Math.min(off.height - ry, (state.crop.h / 100) * off.height));
 
-  // Compress to crisp vertical spine image (~140px max width)
   const targetH = Math.min(560, rh);
-  const targetW = Math.max(40, Math.round((rw / rh) * targetH));
+  const targetW = Math.max(36, Math.round((rw / rh) * targetH));
 
   const out = document.createElement('canvas');
   out.width = targetW;
@@ -1047,7 +1187,6 @@ async function openDiscoverPreview(doc) {
 
   openModal('discoverModal');
 
-  // Fetch full work synopsis from Open Library
   if (doc.key) {
     try {
       const workRes = await fetch(`https://openlibrary.org${doc.key}.json`);
@@ -1104,7 +1243,6 @@ async function addDiscoverBook(status) {
   state.books.push(book);
   closeModal('discoverModal');
   renderAll();
-  // Open immediately so user can rate, add notes, or upload a spine photo if they want
   openBookModal(book.id);
 }
 
@@ -1174,124 +1312,4 @@ function parseCSV(text) {
 }
 
 async function handleCsvImport(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const statusEl = document.getElementById('csvStatus');
-
-  try {
-    const text = await file.text();
-    const rows = parseCSV(text);
-    if (rows.length < 2) { statusEl.textContent = 'CSV file appears to be empty.'; return; }
-
-    const headers = rows[0].map(h => h.trim().toLowerCase());
-    const idx = (names) => headers.findIndex(h => names.includes(h));
-
-    const iTitle = idx(['title', 'book title']);
-    const iAuthor = idx(['author', 'author l-f']);
-    const iRating = idx(['my rating', 'rating']);
-    const iPages = idx(['number of pages', 'pages']);
-    const iShelf = idx(['exclusive shelf', 'status', 'shelf']);
-    const iDate = idx(['date read', 'date finished']);
-    const iReview = idx(['my review', 'review', 'notes']);
-    const iReadCount = idx(['read count']);
-
-    let imported = 0;
-    for (let r = 1; r < rows.length; r++) {
-      const cols = rows[r];
-      const title = iTitle >= 0 ? (cols[iTitle] || '').trim() : '';
-      if (!title) continue;
-
-      const rawShelf = (iShelf >= 0 ? cols[iShelf] : '').toLowerCase();
-      let status = 'finished';
-      if (rawShelf.includes('to-read') || rawShelf.includes('want')) status = 'tbr';
-      else if (rawShelf.includes('currently')) status = 'reading';
-      else if (rawShelf.includes('dnf')) status = 'dnf';
-
-      const readCount = iReadCount >= 0 ? Math.max(1, Number(cols[iReadCount]) || 1) : 1;
-      let dateFinished = '';
-      if (iDate >= 0 && cols[iDate]) {
-        const cleaned = cols[iDate].trim().replace(/\//g, '-');
-        if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) dateFinished = cleaned;
-      }
-
-      const book = {
-        id: uid(),
-        createdAt: Date.now() + r,
-        shelfOrder: nextShelfOrder() + r * 10,
-        title,
-        author: iAuthor >= 0 ? (cols[iAuthor] || 'Unknown').trim() : 'Unknown',
-        status,
-        spineColor: randomSpineColor(),
-        currentPage: status === 'finished' ? (Number(cols[iPages]) || 0) : 0,
-        totalPages: iPages >= 0 ? (Number(cols[iPages]) || 300) : 300,
-        rating: iRating >= 0 ? (Number(cols[iRating]) || 0) : 0,
-        dateFinished,
-        isReread: readCount > 1,
-        readCount,
-        genres: '',
-        possession: 'with-me',
-        loanPerson: '',
-        loanDate: '',
-        description: '',
-        notes: iReview >= 0 ? (cols[iReview] || '').trim() : '',
-        coverUrl: '',
-        spineData: ''
-      };
-
-      await dbPut('books', book);
-      state.books.push(book);
-      imported++;
-    }
-
-    statusEl.textContent = `Imported ${imported} books into your library!`;
-    renderAll();
-  } catch (err) {
-    statusEl.textContent = 'Could not read CSV file. Please make sure it is a valid CSV.';
-  }
-  e.target.value = '';
-}
-
-function handleJsonExport() {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    settings: state.settings,
-    books: state.books,
-    decorations: state.decorations
-  };
-  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `athenaeum-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-async function handleJsonImport(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const statusEl = document.getElementById('backupStatus');
-  try {
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data.books)) throw new Error('Invalid backup');
-
-    await dbClear('books');
-    await dbClear('decorations');
-
-    for (const b of data.books) await dbPut('books', b);
-    for (const d of (data.decorations || [])) await dbPut('decorations', d);
-    if (data.settings && data.settings.yearlyGoal) {
-      state.settings.yearlyGoal = data.settings.yearlyGoal;
-      await dbPut('settings', { key: 'yearlyGoal', value: data.settings.yearlyGoal });
-    }
-
-    state.books = data.books;
-    state.decorations = data.decorations || [];
-    statusEl.textContent = `Restored ${state.books.length} books and ${state.decorations.length} decorations.`;
-    renderAll();
-  } catch {
-    statusEl.textContent = 'Invalid backup file.';
-  }
-  e.target.value = '';
-}
-
-init();
+  const file = e.
