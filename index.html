@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=5.0" />
+  <link rel="stylesheet" href="style.css?v=5.2" />
 </head>
 <body>
   <!-- ==================== TOP BAR ==================== -->
@@ -40,7 +40,7 @@
           <span id="syncLabel">Sync</span>
         </button>
         <button id="btnAddManual" class="btn btn-primary btn-add">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>Add</span>
         </button>
       </div>
@@ -48,20 +48,49 @@
   </header>
 
   <main class="container">
-    <!-- ==================== VIEW 0: FABLE-STYLE HOME ==================== -->
+    <!-- ==================== VIEW 0: EDITORIAL HOME ==================== -->
     <section id="view-home" class="view active">
-      <!-- Centered Fable Editorial Hero -->
-      <div class="fable-hero">
-        <div class="hero-pill-tag" id="homeDateLabel">Your Personal Reading Sanctuary</div>
-        <h1 class="fable-hero-title" id="homeGreeting">Every story you love,<br/><em>beautifully kept.</em></h1>
-        <p class="fable-hero-sub">Track your chapters, arrange your real book spines, and uncover new obsessions tailored to your taste.</p>
-        <div class="hero-cta-row">
-          <button type="button" class="btn btn-primary btn-lg" data-goto="shelf">Open Your Bookcase</button>
-          <button type="button" class="btn btn-outline btn-lg" data-goto="discover">Explore Suggestions</button>
+      <!-- Asymmetrical Editorial Hero -->
+      <div class="editorial-hero">
+        <div class="hero-left">
+          <div class="hero-kicker" id="homeDateLabel">Ex Libris · Personal Catalogue</div>
+          <h1 class="editorial-hero-title" id="homeGreeting">Dog-eared pages,<br/>lent copies &amp; <em>late-night</em> finishes.</h1>
+          <p class="editorial-hero-sub">A quiet index of what’s on the nightstand, whose paperback you still haven’t gotten back, and the spines actually lining your shelves.</p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary btn-lg" data-goto="shelf">Open the Bookcase <span class="btn-arrow">→</span></button>
+            <button type="button" class="btn btn-outline btn-lg" data-goto="discover">Browse Stacks</button>
+          </div>
         </div>
+
+        <aside class="hero-right">
+          <div class="goal-card">
+            <div class="goal-card-top">
+              <div class="goal-ring-wrap">
+                <svg class="goal-ring" viewBox="0 0 88 88">
+                  <circle class="ring-track" cx="44" cy="44" r="37" />
+                  <circle id="goalRingFill" class="ring-fill" cx="44" cy="44" r="37" stroke-dasharray="232.48" stroke-dashoffset="232.48" />
+                </svg>
+                <div class="ring-center">
+                  <span id="metricBooksYear" class="ring-num">0</span>
+                  <span id="ringGoalOf" class="ring-sub">of 24</span>
+                </div>
+              </div>
+              <div class="goal-copy">
+                <div class="eyebrow" id="goalYearLabel">2027 Reading Ledger</div>
+                <div class="goal-stats-inline">
+                  <span><strong id="metricPagesYear">0</strong> pages</span>
+                  <span class="dot-sep">·</span>
+                  <span><strong id="metricTotalBooks">0</strong> volumes</span>
+                </div>
+                <button id="btnEditGoal" class="text-link">Adjust yearly target</button>
+              </div>
+            </div>
+            <div id="heroCoverStack" class="hero-cover-strip"></div>
+          </div>
+        </aside>
       </div>
 
-      <!-- Fable-Style Dual Horizontal Moving Marquee Graphics -->
+      <!-- Dual Horizontal Moving Marquee -->
       <div class="marquee-showcase" aria-label="Featured Books & Moods">
         <div class="marquee-row">
           <div id="marqueeTrack1" class="marquee-track left"></div>
@@ -71,64 +100,55 @@
         </div>
       </div>
 
-      <!-- Fable Bento: Reading Goal + Currently Reading -->
-      <div class="home-bento">
-        <div class="goal-card">
-          <div class="goal-ring-wrap">
-            <svg class="goal-ring" viewBox="0 0 88 88">
-              <circle class="ring-track" cx="44" cy="44" r="37" />
-              <circle id="goalRingFill" class="ring-fill" cx="44" cy="44" r="37" stroke-dasharray="232.48" stroke-dashoffset="232.48" />
-            </svg>
-            <div class="ring-center">
-              <span id="metricBooksYear" class="ring-num">0</span>
-              <span id="ringGoalOf" class="ring-sub">of 24</span>
+      <!-- 01: On the Nightstand (Currently Reading w/ Real Covers) -->
+      <div class="reading-band">
+        <div class="section-row-head">
+          <div class="head-with-index">
+            <span class="section-num">01</span>
+            <div>
+              <h2 class="editorial-h2 sm" id="readingSectionTitle">On the <em>Nightstand</em></h2>
+              <p class="muted-copy sm" id="readingSectionSub" style="margin:0.12rem 0 0">Books currently open on your desk.</p>
             </div>
           </div>
-          <div class="goal-copy">
-            <div class="eyebrow" id="goalYearLabel">2027 Reading Goal</div>
-            <div class="goal-stats-inline">
-              <span><strong id="metricPagesYear">0</strong> pages</span>
-              <span class="dot-sep">·</span>
-              <span><strong id="metricTotalBooks">0</strong> volumes</span>
-            </div>
-            <button id="btnEditGoal" class="text-link">Adjust goal</button>
-          </div>
+          <button type="button" class="text-link" data-goto="catalogue">Full library →</button>
         </div>
-
-        <div class="reading-hero">
-          <div class="sub-header-row">
-            <span class="eyebrow">Currently Reading</span>
-            <button type="button" class="text-link" data-goto="catalogue">View Library →</button>
-          </div>
-          <div id="currentlyReadingList" class="reading-rail"></div>
-        </div>
+        <div id="currentlyReadingList" class="reading-rail"></div>
       </div>
 
-      <!-- Fable-Style Reading Status Lists -->
-      <div class="home-section">
+      <!-- 02: Reading Lists (Index Card Style) -->
+      <div class="home-section rhythm-tight">
         <div class="section-row-head">
-          <h2 class="editorial-h2 sm">Your Reading <em>Lists</em></h2>
+          <div class="head-with-index">
+            <span class="section-num">02</span>
+            <h2 class="editorial-h2 sm">Catalogue <em>Shelves</em></h2>
+          </div>
           <button type="button" class="text-link" data-goto="catalogue">Manage all →</button>
         </div>
         <div id="homeListsGrid" class="lists-grid"></div>
       </div>
 
-      <!-- Personalized Recommendations (Adapts & Rotates) -->
-      <div class="home-section">
+      <!-- 03: Personalized Recommendations -->
+      <div class="home-section rhythm-wide">
         <div class="section-row-head">
-          <div>
-            <h2 class="editorial-h2 sm">Picked <em>For You</em></h2>
-            <p id="homeRecsSubtitle" class="muted-copy sm" style="margin:0.15rem 0 0">Curating volumes tailored to your shelf...</p>
+          <div class="head-with-index">
+            <span class="section-num">03</span>
+            <div>
+              <h2 class="editorial-h2 sm">Picked <em>For You</em></h2>
+              <p id="homeRecsSubtitle" class="muted-copy sm" style="margin:0.15rem 0 0">Pulling volumes tailored to your shelf...</p>
+            </div>
           </div>
           <button type="button" id="btnShuffleHomeRecs" class="btn btn-outline btn-sm">↻ Shuffle</button>
         </div>
         <div id="homeRecsRail" class="recs-rail"></div>
       </div>
 
-      <!-- Live Shelf Peek -->
+      <!-- 04: Live Shelf Peek -->
       <div class="home-section">
         <div class="section-row-head">
-          <h2 class="editorial-h2 sm">From Your <em>Bookcase</em></h2>
+          <div class="head-with-index">
+            <span class="section-num">04</span>
+            <h2 class="editorial-h2 sm">From Your <em>Bookcase</em></h2>
+          </div>
           <button type="button" class="text-link" data-goto="shelf">Open full shelf →</button>
         </div>
         <div class="mini-bookcase-wrap" data-goto="shelf" title="Open your bookcase">
@@ -259,7 +279,7 @@
         <h2 class="editorial-h2">Reading <em>Ledger</em></h2>
       </div>
       <div class="stats-grid">
-        <div class="surface-card">
+        <div class="surface-card surface-accent">
           <h3 class="card-h3">Summary</h3>
           <div id="statsBreakdown" class="stats-list"></div>
         </div>
@@ -270,9 +290,9 @@
           <div id="loanLedgerList" class="loan-list"></div>
         </div>
 
-        <div class="surface-card">
-          <h3 class="card-h3">Import from Goodreads</h3>
-          <p class="muted-copy sm">Bring in your past reads, ratings, and reviews from a Goodreads CSV export.</p>
+        <div class="surface-card surface-tinted">
+          <h3 class="card-h3">Import Spreadsheet or Goodreads</h3>
+          <p class="muted-copy sm">Bring in your past reads, star ratings, and notes from Goodreads or Google Sheets CSV exports.</p>
           <label class="btn btn-outline file-label">
             Choose CSV File
             <input id="csvImportInput" type="file" accept=".csv" hidden />
@@ -610,6 +630,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=5.0"></script>
+  <script type="module" src="app.js?v=5.2"></script>
 </body>
 </html>
