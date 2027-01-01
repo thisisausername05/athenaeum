@@ -1,10 +1,41 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Dark Academia Book Tracker (v1.2)
+   THE ATHENAEUM — Personal Dark Academia Book Tracker (v2.0)
+   With Real-Time Firebase Cloud Sync (Phone + PC)
    ========================================================= */
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  onSnapshot
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// Your Firebase Configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBNZBS4ISN-McZS1s2id6HjhOA5K6qhQp0",
+  authDomain: "my-library-5bb3b.firebaseapp.com",
+  projectId: "my-library-5bb3b",
+  storageBucket: "my-library-5bb3b.firebasestorage.app",
+  messagingSenderId: "98282718970",
+  appId: "1:98282718970:web:fc3b82e5cd8d0ea5a8eb43"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const fsDb = getFirestore(firebaseApp);
 
 const DB_NAME = 'AthenaeumLibraryDB';
 const DB_VERSION = 1;
-
 const CURRENT_YEAR = new Date().getFullYear();
 
 const SPINE_PALETTE = [
@@ -119,6 +150,9 @@ function defaultCropCorners() {
 
 // App State
 const state = {
+  user: null,
+  authMode: 'signin', // 'signin' or 'signup'
+  unsubs: [],
   books: [],
   decorations: [],
   settings: { yearlyGoal: 24 },
@@ -128,13 +162,13 @@ const state = {
     img: null,
     rotation: 0,
     corners: defaultCropCorners(),
-    dragMode: null, // 'tl', 'tr', 'br', 'bl', or 'move'
+    dragMode: null,
     startPt: null,
     startCorners: null
   }
 };
 
-/* ==================== INDEXEDDB STORAGE ==================== */
+/* ==================== LOCAL INDEXEDDB STORAGE ==================== */
 let db = null;
 
 function openDB() {
@@ -193,6 +227,195 @@ function dbClear(storeName) {
   });
 }
 
+/* ==================== UNIFIED CLOUD / LOCAL STORAGE LAYER ==================== */
+async function saveBookRecord(book) {
+  if (state.user) {
+    await setDoc(doc(fsDb, 'users', state.user.uid, 'books', book.id), book);
+  } else {
+    await dbPut('books', book);
+    const exists = state.books.some(b => b.id === book.id);
+    state.books = exists
+      ? state.books.map(b => (b.id === book.id ? book : b))
+      : [...state.books, book];
+    renderAll();
+  }
+}
+
+async function deleteBookRecord(id) {
+  if (state.user) {
+    await deleteDoc(doc(fsDb, 'users', state.user.uid, 'books', id));
+  } else {
+    await dbDelete('books', id);
+    state.books = state.books.filter(b => b.id !== id);
+    renderAll();
+  }
+}
+
+async function saveDecorRecord(decor) {
+  if (state.user) {
+    await setDoc(doc(fsDb, 'users', state.user.uid, 'decorations', decor.id), decor);
+  } else {
+    await dbPut('decorations', decor);
+    const exists = state.decorations.some(d => d.id === decor.id);
+    state.decorations = exists
+      ? state.decorations.map(d => (d.id === decor.id ? decor : d))
+      : [...state.decorations, decor];
+    renderBookshelf();
+  }
+}
+
+async function deleteDecorRecord(id) {
+  if (state.user) {
+    await deleteDoc(doc(fsDb, 'users', state.user.uid, 'decorations', id));
+  } else {
+    await dbDelete('decorations', id);
+    state.decorations = state.decorations.filter(d => d.id !== id);
+    renderBookshelf();
+  }
+}
+
+async function saveYearlyGoal(num) {
+  state.settings.yearlyGoal = num;
+  if (state.user) {
+    await setDoc(doc(fsDb, 'users', state.user.uid, 'meta', 'settings'), { yearlyGoal: num }, { merge: true });
+  } else {
+    await dbPut('settings', { key: 'yearlyGoal', value: num });
+    renderGoalRibbon();
+  }
+}
+
+/* ==================== FIREBASE AUTH & LIVE SYNC ==================== */
+function clearCloudListeners() {
+  state.unsubs.forEach(u => u());
+  state.unsubs = [];
+}
+
+function startCloudSync(user) {
+  clearCloudListeners();
+  const uidStr = user.uid;
+
+  const unsubBooks = onSnapshot(
+    collection(fsDb, 'users', uidStr, 'books'),
+    (snap) => {
+      state.books = snap.docs.map(d => d.data());
+      renderAll();
+    },
+    (err) => console.error('Books sync error:', err)
+  );
+
+  const unsubDecors = onSnapshot(
+    collection(fsDb, 'users', uidStr, 'decorations'),
+    (snap) => {
+      state.decorations = snap.docs.map(d => d.data());
+      renderBookshelf();
+    },
+    (err) => console.error('Decorations sync error:', err)
+  );
+
+  const unsubSettings = onSnapshot(
+    doc(fsDb, 'users', uidStr, 'meta', 'settings'),
+    (snap) => {
+      if (snap.exists() && snap.data().yearlyGoal) {
+        state.settings.yearlyGoal = Number(snap.data().yearlyGoal) || 24;
+        renderGoalRibbon();
+      }
+    },
+    (err) => console.error('Settings sync error:', err)
+  );
+
+  state.unsubs.push(unsubBooks, unsubDecors, unsubSettings);
+}
+
+async function loadLocalData() {
+  state.books = await dbGetAll('books');
+  state.decorations = await dbGetAll('decorations');
+  const settingsArr = await dbGetAll('settings');
+  const goalObj = settingsArr.find(s => s.key === 'yearlyGoal');
+  state.settings.yearlyGoal = goalObj ? (Number(goalObj.value) || 24) : 24;
+
+  const initializedFlag = settingsArr.find(s => s.key === 'initialized');
+  if (!initializedFlag && state.books.length === 0 && state.decorations.length === 0) {
+    const starter1 = { id: uid(), type: 'candle', shelfOrder: 10 };
+    const starter2 = { id: uid(), type: 'ivy', shelfOrder: 20 };
+    await dbPut('decorations', starter1);
+    await dbPut('decorations', starter2);
+    await dbPut('settings', { key: 'initialized', value: true });
+    state.decorations.push(starter1, starter2);
+  }
+  renderAll();
+}
+
+async function checkLocalMigrationBanner() {
+  const localBooks = await dbGetAll('books');
+  const localDecors = await dbGetAll('decorations');
+  const box = document.getElementById('localMigrateBox');
+  const countEl = document.getElementById('localMigrateCount');
+
+  if (localBooks.length > 0 || localDecors.length > 0) {
+    countEl.textContent = `${localBooks.length} book(s) and ${localDecors.length} decoration(s)`;
+    box.classList.remove('hidden');
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+async function handleMigrateLocalToCloud() {
+  if (!state.user) return;
+  const statusEl = document.getElementById('migrateStatus');
+  statusEl.textContent = 'Uploading local items to your cloud library...';
+
+  try {
+    const localBooks = await dbGetAll('books');
+    const localDecors = await dbGetAll('decorations');
+
+    for (const b of localBooks) {
+      await setDoc(doc(fsDb, 'users', state.user.uid, 'books', b.id), b);
+    }
+    for (const d of localDecors) {
+      await setDoc(doc(fsDb, 'users', state.user.uid, 'decorations', d.id), d);
+    }
+
+    await dbClear('books');
+    await dbClear('decorations');
+    document.getElementById('localMigrateBox').classList.add('hidden');
+    statusEl.textContent = `Uploaded ${localBooks.length} book(s) and ${localDecors.length} decoration(s) to the cloud!`;
+  } catch (err) {
+    statusEl.textContent = 'Upload failed: ' + err.message;
+  }
+}
+
+function updateAuthUI() {
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  const signedOutView = document.getElementById('authSignedOutView');
+  const signedInView = document.getElementById('authSignedInView');
+
+  if (state.user) {
+    dot.className = 'sync-dot online';
+    label.textContent = 'Cloud Synced';
+    signedOutView.classList.add('hidden');
+    signedInView.classList.remove('hidden');
+    document.getElementById('authUserEmail').textContent = state.user.email;
+    checkLocalMigrationBanner();
+  } else {
+    dot.className = 'sync-dot offline';
+    label.textContent = 'Sign In to Sync';
+    signedOutView.classList.remove('hidden');
+    signedInView.classList.add('hidden');
+  }
+}
+
+function friendlyAuthError(code) {
+  if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Try switching to Sign In.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Incorrect email or password.';
+  }
+  if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+  if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+  if (code === 'auth/operation-not-allowed') return 'Email/Password sign-in is not enabled in Firebase Authentication yet.';
+  return 'Authentication error (' + code + ').';
+}
+
 /* ==================== HELPERS ==================== */
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -227,53 +450,20 @@ function nextShelfOrder() {
 /* ==================== INITIALIZATION ==================== */
 async function init() {
   await openDB();
-  state.books = await dbGetAll('books');
-  state.decorations = await dbGetAll('decorations');
-  const settingsArr = await dbGetAll('settings');
-  const goalObj = settingsArr.find(s => s.key === 'yearlyGoal');
-  if (goalObj) state.settings.yearlyGoal = Number(goalObj.value) || 24;
-
-  // Add 2 starter cozy decorations on a brand-new shelf
-  const initializedFlag = settingsArr.find(s => s.key === 'initialized');
-  if (!initializedFlag && state.books.length === 0 && state.decorations.length === 0) {
-    const starter1 = { id: uid(), type: 'candle', shelfOrder: 10 };
-    const starter2 = { id: uid(), type: 'ivy', shelfOrder: 20 };
-    await dbPut('decorations', starter1);
-    await dbPut('decorations', starter2);
-    await dbPut('settings', { key: 'initialized', value: true });
-    state.decorations.push(starter1, starter2);
-  }
-
-  upgradeCropperUI();
   bindEvents();
   buildStarPicker();
   buildDecorPicker();
-  renderAll();
-}
 
-function upgradeCropperUI() {
-  // Replace sliders with cleaner perspective hint + Reset Corners button
-  const sliders = document.querySelector('.crop-sliders');
-  if (sliders) sliders.classList.add('hidden');
-
-  const hint = document.querySelector('#cropperWorkspace .field-hint');
-  if (hint) {
-    hint.textContent = 'Drag each of the 4 gold corners onto the book spine corners to straighten tilted or angled photos. Drag inside the frame to move it.';
-  }
-
-  const uploadRow = document.querySelector('.cropper-upload-row');
-  if (uploadRow && !document.getElementById('btnResetCrop')) {
-    const resetBtn = document.createElement('button');
-    resetBtn.type = 'button';
-    resetBtn.id = 'btnResetCrop';
-    resetBtn.className = 'btn btn-outline hidden';
-    resetBtn.textContent = 'Reset Box';
-    resetBtn.addEventListener('click', () => {
-      state.crop.corners = defaultCropCorners();
-      drawCropCanvas();
-    });
-    uploadRow.appendChild(resetBtn);
-  }
+  onAuthStateChanged(auth, async (user) => {
+    state.user = user || null;
+    updateAuthUI();
+    if (user) {
+      startCloudSync(user);
+    } else {
+      clearCloudListeners();
+      await loadLocalData();
+    }
+  });
 }
 
 function renderAll() {
@@ -301,6 +491,48 @@ function bindEvents() {
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
 
+  // Auth modal
+  document.getElementById('btnAuthStatus').addEventListener('click', () => {
+    document.getElementById('authError').classList.add('hidden');
+    document.getElementById('migrateStatus').textContent = '';
+    if (state.user) checkLocalMigrationBanner();
+    openModal('authModal');
+  });
+
+  document.getElementById('tabSignIn').addEventListener('click', () => setAuthMode('signin'));
+  document.getElementById('tabSignUp').addEventListener('click', () => setAuthMode('signup'));
+
+  document.getElementById('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPassword').value;
+    const errEl = document.getElementById('authError');
+    const btn = document.getElementById('btnAuthSubmit');
+
+    errEl.classList.add('hidden');
+    btn.disabled = true;
+
+    try {
+      if (state.authMode === 'signup') {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } else {
+        await signInWithEmailAndPassword(auth, email, pass);
+      }
+      document.getElementById('authPassword').value = '';
+    } catch (err) {
+      errEl.textContent = friendlyAuthError(err.code || err.message);
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btnMigrateLocal').addEventListener('click', handleMigrateLocalToCloud);
+  document.getElementById('btnSignOut').addEventListener('click', async () => {
+    await signOut(auth);
+    closeModal('authModal');
+  });
+
   // Add Manual Book
   document.getElementById('btnAddManual').addEventListener('click', () => openBookModal(null));
 
@@ -308,11 +540,7 @@ function bindEvents() {
   document.getElementById('btnEditGoal').addEventListener('click', async () => {
     const val = prompt(`Set your ${CURRENT_YEAR} reading goal (number of books):`, state.settings.yearlyGoal);
     const num = parseInt(val, 10);
-    if (num > 0) {
-      state.settings.yearlyGoal = num;
-      await dbPut('settings', { key: 'yearlyGoal', value: num });
-      renderGoalRibbon();
-    }
+    if (num > 0) await saveYearlyGoal(num);
   });
 
   // Bookshelf Toolbar
@@ -335,7 +563,7 @@ function bindEvents() {
   document.getElementById('bookForm').addEventListener('submit', handleBookSave);
   document.getElementById('btnDeleteBook').addEventListener('click', handleBookDelete);
 
-  // Possession toggle fields
+  // Possession & Re-read
   document.getElementById('bookPossession').addEventListener('change', updatePossessionFields);
   document.getElementById('bookIsReread').addEventListener('change', (e) => {
     const countInput = document.getElementById('bookReadCount');
@@ -358,6 +586,10 @@ function bindEvents() {
     state.crop.corners = defaultCropCorners();
     drawCropCanvas();
   });
+  document.getElementById('btnResetCrop').addEventListener('click', () => {
+    state.crop.corners = defaultCropCorners();
+    drawCropCanvas();
+  });
   document.getElementById('btnApplyCrop').addEventListener('click', applyCroppedSpine);
   bindCanvasDrag();
 
@@ -371,6 +603,14 @@ function bindEvents() {
   document.getElementById('csvImportInput').addEventListener('change', handleCsvImport);
   document.getElementById('btnExportJson').addEventListener('click', handleJsonExport);
   document.getElementById('jsonImportInput').addEventListener('change', handleJsonImport);
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  document.getElementById('tabSignIn').classList.toggle('active', mode === 'signin');
+  document.getElementById('tabSignUp').classList.toggle('active', mode === 'signup');
+  document.getElementById('btnAuthSubmit').textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
+  document.getElementById('authError').classList.add('hidden');
 }
 
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -451,13 +691,12 @@ function renderCurrentlyReading() {
       const input = list.querySelector(`[data-page-input="${id}"]`);
       const book = state.books.find(b => b.id === id);
       if (!book) return;
-      book.currentPage = Math.max(0, Number(input.value) || 0);
-      if (book.totalPages && book.currentPage >= book.totalPages) {
-        book.status = 'finished';
-        if (!book.dateFinished) book.dateFinished = new Date().toISOString().slice(0, 10);
+      const updated = { ...book, currentPage: Math.max(0, Number(input.value) || 0) };
+      if (updated.totalPages && updated.currentPage >= updated.totalPages) {
+        updated.status = 'finished';
+        if (!updated.dateFinished) updated.dateFinished = new Date().toISOString().slice(0, 10);
       }
-      await dbPut('books', book);
-      renderAll();
+      await saveBookRecord(updated);
     });
   });
 }
@@ -573,19 +812,14 @@ function renderBookshelf() {
   });
 
   bookcase.querySelectorAll('[data-del-decor]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.delDecor;
-      await dbDelete('decorations', id);
-      state.decorations = state.decorations.filter(d => d.id !== id);
-      renderBookshelf();
-    });
+    btn.addEventListener('click', () => deleteDecorRecord(btn.dataset.delDecor));
   });
 }
 
 async function moveShelfItem(kind, id, direction) {
   const all = [
-    ...state.books.map(b => ({ kind: 'book', item: b, order: b.shelfOrder || 0 })),
-    ...state.decorations.map(d => ({ kind: 'decor', item: d, order: d.shelfOrder || 0 }))
+    ...state.books.map(b => ({ kind: 'book', item: { ...b }, order: b.shelfOrder || 0 })),
+    ...state.decorations.map(d => ({ kind: 'decor', item: { ...d }, order: d.shelfOrder || 0 }))
   ].sort((a, b) => a.order - b.order);
 
   const idx = all.findIndex(e => e.kind === kind && e.item.id === id);
@@ -595,9 +829,9 @@ async function moveShelfItem(kind, id, direction) {
   [all[idx], all[swapIdx]] = [all[swapIdx], all[idx]];
   for (let i = 0; i < all.length; i++) {
     all[i].item.shelfOrder = (i + 1) * 10;
-    await dbPut(all[i].kind === 'book' ? 'books' : 'decorations', all[i].item);
+    if (all[i].kind === 'book') await saveBookRecord(all[i].item);
+    else await saveDecorRecord(all[i].item);
   }
-  renderBookshelf();
 }
 
 /* ==================== DECORATIONS PICKER ==================== */
@@ -613,10 +847,8 @@ function buildDecorPicker() {
   grid.querySelectorAll('[data-pick-decor]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const decor = { id: uid(), type: btn.dataset.pickDecor, shelfOrder: nextShelfOrder() };
-      await dbPut('decorations', decor);
-      state.decorations.push(decor);
       closeModal('decorModal');
-      renderBookshelf();
+      await saveDecorRecord(decor);
     });
   });
 }
@@ -839,24 +1071,15 @@ async function handleBookSave(e) {
     spineData: document.getElementById('bookSpineData').value
   };
 
-  await dbPut('books', book);
-  if (existing) {
-    state.books = state.books.map(b => (b.id === book.id ? book : b));
-  } else {
-    state.books.push(book);
-  }
-
   closeModal('bookModal');
-  renderAll();
+  await saveBookRecord(book);
 }
 
 async function handleBookDelete() {
   const id = document.getElementById('bookId').value;
   if (!id || !confirm('Remove this book from your library?')) return;
-  await dbDelete('books', id);
-  state.books = state.books.filter(b => b.id !== id);
   closeModal('bookModal');
-  renderAll();
+  await deleteBookRecord(id);
 }
 
 /* ==================== 4-CORNER PERSPECTIVE SPINE CROPPER ==================== */
@@ -868,8 +1091,7 @@ function openCropperModal() {
   document.getElementById('spineFileInput').value = '';
   document.getElementById('cropperWorkspace').classList.add('hidden');
   document.getElementById('btnRotateSpine').classList.add('hidden');
-  const resetBtn = document.getElementById('btnResetCrop');
-  if (resetBtn) resetBtn.classList.add('hidden');
+  document.getElementById('btnResetCrop').classList.add('hidden');
   document.getElementById('btnApplyCrop').disabled = true;
   openModal('cropperModal');
 }
@@ -886,8 +1108,7 @@ function handleSpineFileSelect(e) {
       state.crop.corners = defaultCropCorners();
       document.getElementById('cropperWorkspace').classList.remove('hidden');
       document.getElementById('btnRotateSpine').classList.remove('hidden');
-      const resetBtn = document.getElementById('btnResetCrop');
-      if (resetBtn) resetBtn.classList.remove('hidden');
+      document.getElementById('btnResetCrop').classList.remove('hidden');
       document.getElementById('btnApplyCrop').disabled = false;
       drawCropCanvas();
     };
@@ -938,7 +1159,6 @@ function drawCropCanvas() {
   const pts = getPixelCorners(canvas.width, canvas.height);
   const ordered = [pts.tl, pts.tr, pts.br, pts.bl];
 
-  // Darken everything outside the 4-corner polygon
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
   ctx.beginPath();
@@ -951,7 +1171,6 @@ function drawCropCanvas() {
 
   const sf = Math.max(1, canvas.width / 360);
 
-  // Subtle dashed center guidelines to help align tilted text
   const midTop = { x: (pts.tl.x + pts.tr.x) / 2, y: (pts.tl.y + pts.tr.y) / 2 };
   const midBot = { x: (pts.bl.x + pts.br.x) / 2, y: (pts.bl.y + pts.br.y) / 2 };
   const midLeft = { x: (pts.tl.x + pts.bl.x) / 2, y: (pts.tl.y + pts.bl.y) / 2 };
@@ -969,7 +1188,6 @@ function drawCropCanvas() {
   ctx.stroke();
   ctx.restore();
 
-  // Gold polygon outline
   ctx.strokeStyle = '#e2c282';
   ctx.lineWidth = 2.6 * sf;
   ctx.beginPath();
@@ -978,7 +1196,6 @@ function drawCropCanvas() {
   ctx.closePath();
   ctx.stroke();
 
-  // Draw 4 large draggable corner nodes
   const keys = ['tl', 'tr', 'br', 'bl'];
   const nodeRadius = 9.5 * sf;
   keys.forEach(key => {
@@ -1009,10 +1226,9 @@ function pointInPolygon(px, py, poly) {
 function hitTestCrop(canvas, px, py) {
   const rect = canvas.getBoundingClientRect();
   const displayScale = canvas.width / Math.max(1, rect.width);
-  const hitRadius = 30 * displayScale; // generous touch target on phones
+  const hitRadius = 30 * displayScale;
   const pts = getPixelCorners(canvas.width, canvas.height);
 
-  // 1. Check 4 corner nodes first
   let closest = null;
   let minDist = hitRadius;
   for (const key of ['tl', 'tr', 'br', 'bl']) {
@@ -1024,7 +1240,6 @@ function hitTestCrop(canvas, px, py) {
   }
   if (closest) return closest;
 
-  // 2. Check inside quad to move entire frame
   if (pointInPolygon(px, py, [pts.tl, pts.tr, pts.br, pts.bl])) {
     return 'move';
   }
@@ -1051,7 +1266,7 @@ function bindCanvasDrag() {
     if (!state.crop.img) return;
     const pt = getCoords(ev);
     const mode = hitTestCrop(canvas, pt.px, pt.py);
-    if (!mode) return; // Tapping outside does NOT erase the selection
+    if (!mode) return;
     ev.preventDefault();
     state.crop.dragMode = mode;
     state.crop.startPt = { x: pt.pctX, y: pt.pctY };
@@ -1111,7 +1326,6 @@ function bindCanvasDrag() {
   window.addEventListener('touchend', onUp);
 }
 
-// Perspective unwarp (projective homography with bilinear pixel sampling)
 function applyCroppedSpine() {
   if (!state.crop.img) return;
   const off = getRotatedOffscreen();
@@ -1122,7 +1336,6 @@ function applyCroppedSpine() {
   const pts = getPixelCorners(srcW, srcH);
   const p0 = pts.tl, p1 = pts.tr, p2 = pts.br, p3 = pts.bl;
 
-  // Determine natural upright spine dimensions from the 4 edges
   const topW = Math.hypot(p1.x - p0.x, p1.y - p0.y);
   const botW = Math.hypot(p2.x - p3.x, p2.y - p3.y);
   const leftH = Math.hypot(p3.x - p0.x, p3.y - p0.y);
@@ -1130,10 +1343,9 @@ function applyCroppedSpine() {
 
   const rawW = Math.max(10, (topW + botW) / 2);
   const rawH = Math.max(20, (leftH + rightH) / 2);
-  const targetH = Math.min(560, Math.round(rawH));
+  const targetH = Math.min(520, Math.round(rawH));
   const targetW = Math.max(36, Math.round((rawW / rawH) * targetH));
 
-  // Projective transform coefficients mapping unit square (u, v) -> quad (p0, p1, p2, p3)
   const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
   const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
   const det = dx1 * dy2 - dx2 * dy1;
@@ -1169,7 +1381,6 @@ function applyCroppedSpine() {
       const sx = (a * u + b * v + c) / denom;
       const sy = (d * u + e * v + f) / denom;
 
-      // Bilinear sampling for crisp straightened text
       const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(sx)));
       const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(sy)));
       const x1 = Math.min(srcW - 1, x0 + 1);
@@ -1196,7 +1407,7 @@ function applyCroppedSpine() {
   }
 
   outCtx.putImageData(outImg, 0, 0);
-  document.getElementById('bookSpineData').value = out.toDataURL('image/jpeg', 0.84);
+  document.getElementById('bookSpineData').value = out.toDataURL('image/jpeg', 0.8);
   updateVisualPreviews();
   closeModal('cropperModal');
 }
@@ -1249,14 +1460,14 @@ async function handleDiscoverSearch(e) {
   }
 }
 
-async function openDiscoverPreview(doc) {
-  const coverUrl = doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : '';
-  const author = (doc.author_name && doc.author_name.join(', ')) || 'Unknown Author';
-  const pages = doc.number_of_pages_median || 300;
-  const subjects = (doc.subject || []).slice(0, 5);
+async function openDiscoverPreview(docData) {
+  const coverUrl = docData.cover_i ? `https://covers.openlibrary.org/b/id/${docData.cover_i}-L.jpg` : '';
+  const author = (docData.author_name && docData.author_name.join(', ')) || 'Unknown Author';
+  const pages = docData.number_of_pages_median || 300;
+  const subjects = (docData.subject || []).slice(0, 5);
 
   state.currentDiscoverBook = {
-    title: doc.title || 'Untitled',
+    title: docData.title || 'Untitled',
     author,
     totalPages: pages,
     coverUrl,
@@ -1267,7 +1478,7 @@ async function openDiscoverPreview(doc) {
   document.getElementById('discTitle').textContent = state.currentDiscoverBook.title;
   document.getElementById('discAuthor').textContent = author;
   document.getElementById('discDetails').textContent =
-    `${doc.first_publish_year ? 'Published ' + doc.first_publish_year + ' · ' : ''}${pages} pages`;
+    `${docData.first_publish_year ? 'Published ' + docData.first_publish_year + ' · ' : ''}${pages} pages`;
   document.getElementById('discCover').src = coverUrl || '';
   document.getElementById('discCover').style.display = coverUrl ? 'block' : 'none';
   document.getElementById('discGenres').innerHTML = subjects.map(s => `<span class="badge">${esc(s)}</span>`).join('');
@@ -1275,9 +1486,9 @@ async function openDiscoverPreview(doc) {
 
   openModal('discoverModal');
 
-  if (doc.key) {
+  if (docData.key) {
     try {
-      const workRes = await fetch(`https://openlibrary.org${doc.key}.json`);
+      const workRes = await fetch(`https://openlibrary.org${docData.key}.json`);
       const work = await workRes.json();
       let desc = '';
       if (typeof work.description === 'string') desc = work.description;
@@ -1327,10 +1538,8 @@ async function addDiscoverBook(status) {
     spineData: ''
   };
 
-  await dbPut('books', book);
-  state.books.push(book);
   closeModal('discoverModal');
-  renderAll();
+  await saveBookRecord(book);
   openBookModal(book.id);
 }
 
@@ -1403,6 +1612,7 @@ async function handleCsvImport(e) {
   const file = e.target.files[0];
   if (!file) return;
   const statusEl = document.getElementById('csvStatus');
+  statusEl.textContent = 'Importing CSV...';
 
   try {
     const text = await file.text();
@@ -1422,6 +1632,7 @@ async function handleCsvImport(e) {
     const iReadCount = idx(['read count']);
 
     let imported = 0;
+    const baseOrder = nextShelfOrder();
     for (let r = 1; r < rows.length; r++) {
       const cols = rows[r];
       const title = iTitle >= 0 ? (cols[iTitle] || '').trim() : '';
@@ -1443,7 +1654,7 @@ async function handleCsvImport(e) {
       const book = {
         id: uid(),
         createdAt: Date.now() + r,
-        shelfOrder: nextShelfOrder() + r * 10,
+        shelfOrder: baseOrder + r * 10,
         title,
         author: iAuthor >= 0 ? (cols[iAuthor] || 'Unknown').trim() : 'Unknown',
         status,
@@ -1464,13 +1675,11 @@ async function handleCsvImport(e) {
         spineData: ''
       };
 
-      await dbPut('books', book);
-      state.books.push(book);
+      await saveBookRecord(book);
       imported++;
     }
 
     statusEl.textContent = `Imported ${imported} books into your library!`;
-    renderAll();
   } catch (err) {
     statusEl.textContent = 'Could not read CSV file. Please make sure it is a valid CSV.';
   }
@@ -1496,24 +1705,18 @@ async function handleJsonImport(e) {
   const file = e.target.files[0];
   if (!file) return;
   const statusEl = document.getElementById('backupStatus');
+  statusEl.textContent = 'Restoring backup...';
   try {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.books)) throw new Error('Invalid backup');
 
-    await dbClear('books');
-    await dbClear('decorations');
-
-    for (const b of data.books) await dbPut('books', b);
-    for (const d of (data.decorations || [])) await dbPut('decorations', d);
+    for (const b of data.books) await saveBookRecord(b);
+    for (const d of (data.decorations || [])) await saveDecorRecord(d);
     if (data.settings && data.settings.yearlyGoal) {
-      state.settings.yearlyGoal = data.settings.yearlyGoal;
-      await dbPut('settings', { key: 'yearlyGoal', value: data.settings.yearlyGoal });
+      await saveYearlyGoal(Number(data.settings.yearlyGoal));
     }
 
-    state.books = data.books;
-    state.decorations = data.decorations || [];
-    statusEl.textContent = `Restored ${state.books.length} books and ${state.decorations.length} decorations.`;
-    renderAll();
+    statusEl.textContent = `Restored ${data.books.length} books and ${(data.decorations || []).length} decorations.`;
   } catch {
     statusEl.textContent = 'Invalid backup file.';
   }
