@@ -1262,3 +1262,61 @@ html, body {
   .modal { padding: 0; align-items: flex-end; }
   .modal-card { max-width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; border-bottom: none; }
 }
+
+/* ==================== BOOKCASE DRAG & DROP ==================== */
+.decor-slot[data-shelf-item],
+.spine-slot[data-shelf-item] {
+  position: relative;
+}
+
+.is-shelf-draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.is-shelf-draggable:active {
+  cursor: grabbing;
+}
+
+.is-shelf-draggable img,
+.is-shelf-draggable svg {
+  pointer-events: none;
+}
+
+.is-dragging {
+  opacity: 0.3;
+}
+
+.shelf-drag-ghost {
+  position: fixed;
+  margin: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.9;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+  transition: none;
+}
+
+.drop-before::before,
+.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 0;
+  width: 4px;
+  border-radius: 3px;
+  background: var(--accent, #b88d4c);
+  box-shadow: 0 0 8px rgba(184, 141, 76, 0.7);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.drop-before::before {
+  left: -4px;
+}
+
+.drop-after::after {
+  right: -4px;
+}
