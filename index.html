@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#110e0c" />
+  <meta name="theme-color" content="#faf7f2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Athenaeum" />
   <title>Athenaeum — Personal Library</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23191512'/><text y='.9em' x='50%' text-anchor='middle' font-size='68' fill='%23caa46a'>❦</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231d1917'/><text y='.9em' x='50%' text-anchor='middle' font-size='68' fill='%23d4b178'>❦</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4.0" />
+  <link rel="stylesheet" href="style.css?v=5.0" />
 </head>
 <body>
   <!-- ==================== TOP BAR ==================== -->
@@ -50,79 +50,28 @@
   <main class="container">
     <!-- ==================== VIEW 0: FABLE-STYLE HOME ==================== -->
     <section id="view-home" class="view active">
-      <!-- Animated Editorial Hero Banner -->
-      <div class="editorial-hero">
-        <div class="hero-copy">
-          <div class="eyebrow" id="homeDateLabel">Your Reading Sanctuary</div>
-          <h1 class="hero-title" id="homeGreeting">Good evening, <em>Reader</em></h1>
-          <p class="hero-sub">Settle in with a chapter, tend to your bookcase, or wander the archives for your next obsession.</p>
-          <div class="hero-cta-row">
-            <button type="button" class="btn btn-primary" data-goto="shelf">Visit Bookcase</button>
-            <button type="button" class="btn btn-subtle" data-goto="discover">Explore Suggestions</button>
-          </div>
-        </div>
-
-        <!-- Moving Dark Academia Kinetic Graphic -->
-        <div class="hero-art" aria-hidden="true">
-          <svg class="kinetic-scene" viewBox="0 0 280 220" fill="none">
-            <defs>
-              <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/>
-                <stop offset="65%" stop-color="var(--accent)" stop-opacity="0.06"/>
-                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-
-            <!-- Soft breathing aura -->
-            <circle class="anim-breathe" cx="145" cy="110" r="88" fill="url(#orbGlow)"/>
-
-            <!-- Slowly rotating brass astrolabe rings -->
-            <g class="anim-spin-slow" style="transform-origin: 145px 110px;">
-              <circle cx="145" cy="110" r="74" stroke="var(--accent)" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="4 6"/>
-              <circle cx="145" cy="36" r="3" fill="var(--accent-bright)"/>
-              <circle cx="219" cy="110" r="2.2" fill="var(--accent)"/>
-            </g>
-            <g class="anim-spin-reverse" style="transform-origin: 145px 110px;">
-              <ellipse cx="145" cy="110" rx="92" ry="44" transform="rotate(-18 145 110)" stroke="var(--accent)" stroke-opacity="0.22" stroke-width="1"/>
-              <circle cx="62" cy="136" r="2.6" fill="var(--accent-bright)"/>
-            </g>
-
-            <!-- Twinkling stars & crescent -->
-            <g class="anim-twinkle-1">
-              <path d="M52 46 L54 52 L60 54 L54 56 L52 62 L50 56 L44 54 L50 52 Z" fill="var(--accent-bright)" opacity="0.85"/>
-            </g>
-            <g class="anim-twinkle-2">
-              <path d="M236 56 L237.5 60.5 L242 62 L237.5 63.5 L236 68 L234.5 63.5 L230 62 L234.5 60.5 Z" fill="var(--accent-bright)" opacity="0.75"/>
-            </g>
-            <path class="anim-float-alt" d="M220 156 A12 12 0 1 1 208 144 A9.5 9.5 0 1 0 220 156 Z" fill="var(--accent)" opacity="0.72"/>
-
-            <!-- Rising golden dust motes -->
-            <circle class="anim-mote-1" cx="115" cy="145" r="2.2" fill="var(--accent-bright)"/>
-            <circle class="anim-mote-2" cx="168" cy="155" r="1.8" fill="var(--accent-bright)"/>
-            <circle class="anim-mote-3" cx="144" cy="132" r="2" fill="var(--accent)"/>
-
-            <!-- Gently bobbing open leather volume -->
-            <g class="anim-float-book">
-              <!-- Book shadow -->
-              <ellipse cx="145" cy="158" rx="52" ry="7" fill="rgba(0,0,0,0.32)"/>
-              <!-- Leather cover base -->
-              <path d="M88 130 Q116 142 145 138 Q174 142 202 130 L206 138 Q175 151 145 146 Q115 151 84 138 Z" fill="#5e3226"/>
-              <!-- Left pages -->
-              <path d="M92 126 Q118 118 145 132 L145 140 Q118 132 90 134 Z" fill="#efe4d0"/>
-              <path d="M95 119 Q120 112 145 129 L145 134 Q120 120 93 127 Z" fill="#f7efe0"/>
-              <!-- Right pages -->
-              <path d="M198 126 Q172 118 145 132 L145 140 Q172 132 200 134 Z" fill="#e5d7be"/>
-              <path d="M195 119 Q170 112 145 129 L145 134 Q170 120 197 127 Z" fill="#f5ebda"/>
-              <!-- Animated fluttering page -->
-              <path class="anim-page-flutter" d="M145 129 Q158 98 184 106 Q165 116 145 131 Z" fill="#fcf6ea" opacity="0.92"/>
-              <!-- Ribbon bookmark -->
-              <path d="M145 136 L149 162 L145 157 L141 162 Z" fill="#9c3a3a"/>
-            </g>
-          </svg>
+      <!-- Centered Fable Editorial Hero -->
+      <div class="fable-hero">
+        <div class="hero-pill-tag" id="homeDateLabel">Your Personal Reading Sanctuary</div>
+        <h1 class="fable-hero-title" id="homeGreeting">Every story you love,<br/><em>beautifully kept.</em></h1>
+        <p class="fable-hero-sub">Track your chapters, arrange your real book spines, and uncover new obsessions tailored to your taste.</p>
+        <div class="hero-cta-row">
+          <button type="button" class="btn btn-primary btn-lg" data-goto="shelf">Open Your Bookcase</button>
+          <button type="button" class="btn btn-outline btn-lg" data-goto="discover">Explore Suggestions</button>
         </div>
       </div>
 
-      <!-- Bento Row: Goal Ring + Currently Reading -->
+      <!-- Fable-Style Dual Horizontal Moving Marquee Graphics -->
+      <div class="marquee-showcase" aria-label="Featured Books & Moods">
+        <div class="marquee-row">
+          <div id="marqueeTrack1" class="marquee-track left"></div>
+        </div>
+        <div class="marquee-row">
+          <div id="marqueeTrack2" class="marquee-track right"></div>
+        </div>
+      </div>
+
+      <!-- Fable Bento: Reading Goal + Currently Reading -->
       <div class="home-bento">
         <div class="goal-card">
           <div class="goal-ring-wrap">
@@ -148,11 +97,32 @@
 
         <div class="reading-hero">
           <div class="sub-header-row">
-            <span class="eyebrow">Currently on Your Desk</span>
-            <button type="button" class="text-link" data-goto="catalogue">See all →</button>
+            <span class="eyebrow">Currently Reading</span>
+            <button type="button" class="text-link" data-goto="catalogue">View Library →</button>
           </div>
           <div id="currentlyReadingList" class="reading-rail"></div>
         </div>
+      </div>
+
+      <!-- Fable-Style Reading Status Lists -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <h2 class="editorial-h2 sm">Your Reading <em>Lists</em></h2>
+          <button type="button" class="text-link" data-goto="catalogue">Manage all →</button>
+        </div>
+        <div id="homeListsGrid" class="lists-grid"></div>
+      </div>
+
+      <!-- Personalized Recommendations (Adapts & Rotates) -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <div>
+            <h2 class="editorial-h2 sm">Picked <em>For You</em></h2>
+            <p id="homeRecsSubtitle" class="muted-copy sm" style="margin:0.15rem 0 0">Curating volumes tailored to your shelf...</p>
+          </div>
+          <button type="button" id="btnShuffleHomeRecs" class="btn btn-outline btn-sm">↻ Shuffle</button>
+        </div>
+        <div id="homeRecsRail" class="recs-rail"></div>
       </div>
 
       <!-- Live Shelf Peek -->
@@ -164,17 +134,6 @@
         <div class="mini-bookcase-wrap" data-goto="shelf" title="Open your bookcase">
           <div id="homeShelfPeek" class="mini-shelf-items"></div>
           <div class="mini-shelf-plank"></div>
-        </div>
-      </div>
-
-      <!-- Curated Suggestions Rail on Home -->
-      <div class="home-section">
-        <div class="section-row-head">
-          <h2 class="editorial-h2 sm">Curated <em>Suggestions</em></h2>
-          <button type="button" class="text-link" data-goto="discover">Browse more →</button>
-        </div>
-        <div id="homeRecsRail" class="recs-rail">
-          <div class="muted-copy sm">Curating volumes for your study...</div>
         </div>
       </div>
     </section>
@@ -194,8 +153,8 @@
             <button class="chip" data-shelf-filter="owned">On Shelf</button>
           </div>
           <div class="shelf-tools">
-            <button id="btnAddDecor" class="btn btn-subtle btn-sm">+ Decor</button>
-            <button id="btnArrangeMode" class="btn btn-subtle btn-sm">Rearrange</button>
+            <button id="btnAddDecor" class="btn btn-outline btn-sm">+ Decor</button>
+            <button id="btnArrangeMode" class="btn btn-outline btn-sm">Rearrange</button>
           </div>
         </div>
       </div>
@@ -254,8 +213,8 @@
     <!-- ==================== VIEW 3: DISCOVER ==================== -->
     <section id="view-discover" class="view">
       <div class="discover-hero">
-        <h2 class="editorial-h2">Search the <em>Archives</em></h2>
-        <p class="muted-copy">Search any title, author, or ISBN—or browse curated shelves below.</p>
+        <h2 class="editorial-h2">Discover your next <em>obsession</em></h2>
+        <p class="muted-copy">Search any title, author, or ISBN—or browse daily rotating recommendations below.</p>
         <form id="discoverForm" class="discover-form">
           <div class="search-wrap flex-1">
             <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -274,16 +233,20 @@
         <div id="discoverResults" class="discover-grid"></div>
       </div>
 
-      <!-- Curated Suggestions Area -->
+      <!-- Curated & Personalized Suggestions Area -->
       <div id="discoverSuggestionsArea">
-        <div class="chip-scroll" id="discoverMoodChips" style="margin-bottom:1.25rem; justify-content:flex-start;">
-          <button class="chip active" data-subject="dark_academia">Dark Academia</button>
-          <button class="chip" data-subject="classics">Classics</button>
-          <button class="chip" data-subject="gothic_fiction">Gothic</button>
-          <button class="chip" data-subject="fantasy">Atmospheric Fantasy</button>
-          <button class="chip" data-subject="literary_fiction">Literary Fiction</button>
-          <button class="chip" data-subject="mystery_and_detective_stories">Mystery</button>
-          <button class="chip" data-subject="philosophy">Philosophy</button>
+        <div class="discover-bar">
+          <div class="chip-scroll" id="discoverMoodChips">
+            <button class="chip active" data-subject="for_you">✦ For You</button>
+            <button class="chip" data-subject="dark_academia">Dark Academia</button>
+            <button class="chip" data-subject="classics">Classics</button>
+            <button class="chip" data-subject="gothic_fiction">Gothic</button>
+            <button class="chip" data-subject="fantasy">Atmospheric Fantasy</button>
+            <button class="chip" data-subject="literary_fiction">Literary Fiction</button>
+            <button class="chip" data-subject="mystery_and_detective_stories">Mystery</button>
+            <button class="chip" data-subject="philosophy">Philosophy</button>
+          </div>
+          <button type="button" id="btnShuffleDiscover" class="btn btn-outline btn-sm">↻ Shuffle</button>
         </div>
         <div id="discoverSuggestStatus" class="muted-copy sm"></div>
         <div id="discoverSuggestionsGrid" class="catalogue-grid"></div>
@@ -310,7 +273,7 @@
         <div class="surface-card">
           <h3 class="card-h3">Import from Goodreads</h3>
           <p class="muted-copy sm">Bring in your past reads, ratings, and reviews from a Goodreads CSV export.</p>
-          <label class="btn btn-subtle file-label">
+          <label class="btn btn-outline file-label">
             Choose CSV File
             <input id="csvImportInput" type="file" accept=".csv" hidden />
           </label>
@@ -322,7 +285,7 @@
           <p class="muted-copy sm">Save or restore a complete offline copy including custom spine photos and shelf decor.</p>
           <div class="btn-row">
             <button id="btnExportJson" class="btn btn-primary">Download Backup</button>
-            <label class="btn btn-subtle file-label">
+            <label class="btn btn-outline file-label">
               Restore JSON
               <input id="jsonImportInput" type="file" accept=".json" hidden />
             </label>
@@ -397,13 +360,13 @@
             <p class="muted-copy sm" style="margin-bottom:0.65rem">
               Found <strong id="localMigrateCount"></strong> stored locally on this device.
             </p>
-            <button type="button" id="btnMigrateLocal" class="btn btn-subtle full-w">↑ Upload Local Items to Cloud</button>
+            <button type="button" id="btnMigrateLocal" class="btn btn-outline full-w">↑ Upload Local Items to Cloud</button>
           </div>
           <p id="migrateStatus" class="status-msg left"></p>
 
           <div class="modal-footer">
             <button type="button" id="btnSignOut" class="btn btn-danger-ghost">Sign Out</button>
-            <button type="button" class="btn btn-subtle" data-close="authModal">Done</button>
+            <button type="button" class="btn btn-outline" data-close="authModal">Done</button>
           </div>
         </div>
       </div>
@@ -433,7 +396,7 @@
                 <div id="previewSpinePlaceholder" class="spine-placeholder">Auto Spine</div>
               </div>
             </div>
-            <button type="button" id="btnOpenCropper" class="btn btn-subtle btn-sm full-w">Crop Spine Photo</button>
+            <button type="button" id="btnOpenCropper" class="btn btn-outline btn-sm full-w">Crop Spine Photo</button>
             <button type="button" id="btnClearSpine" class="text-link hidden">Remove spine photo</button>
             <input type="hidden" id="bookSpineData" />
             <input type="hidden" id="bookCoverUrl" />
@@ -547,7 +510,7 @@
         <div class="modal-footer">
           <button type="button" id="btnDeleteBook" class="btn btn-danger-ghost hidden">Delete</button>
           <div class="footer-right">
-            <button type="button" class="btn btn-subtle" data-close="bookModal">Cancel</button>
+            <button type="button" class="btn btn-outline" data-close="bookModal">Cancel</button>
             <button type="submit" class="btn btn-primary">Save</button>
           </div>
         </div>
@@ -569,8 +532,8 @@
             Choose or Take Photo
             <input id="spineFileInput" type="file" accept="image/*" hidden />
           </label>
-          <button type="button" id="btnRotateSpine" class="btn btn-subtle hidden">↻ Rotate 90°</button>
-          <button type="button" id="btnResetCrop" class="btn btn-subtle hidden">Reset</button>
+          <button type="button" id="btnRotateSpine" class="btn btn-outline hidden">↻ Rotate 90°</button>
+          <button type="button" id="btnResetCrop" class="btn btn-outline hidden">Reset</button>
         </div>
 
         <div id="cropperWorkspace" class="cropper-workspace hidden">
@@ -583,7 +546,7 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-subtle" data-close="cropperModal">Cancel</button>
+          <button type="button" class="btn btn-outline" data-close="cropperModal">Cancel</button>
           <button type="button" id="btnApplyCrop" class="btn btn-primary" disabled>Use Spine</button>
         </div>
       </div>
@@ -639,14 +602,14 @@
           <p id="discSynopsis">Loading...</p>
         </div>
         <div class="modal-footer disc-actions">
-          <button type="button" class="btn btn-subtle" data-add-status="tbr">+ Want to Read</button>
-          <button type="button" class="btn btn-subtle" data-add-status="reading">+ Reading</button>
+          <button type="button" class="btn btn-outline" data-add-status="tbr">+ Want to Read</button>
+          <button type="button" class="btn btn-outline" data-add-status="reading">+ Reading</button>
           <button type="button" class="btn btn-primary" data-add-status="finished">+ Finished</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=4.0"></script>
+  <script type="module" src="app.js?v=5.0"></script>
 </body>
 </html>
