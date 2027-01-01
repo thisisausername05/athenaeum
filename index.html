@@ -4,11 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#14110f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="The Athenaeum" />
   <title>The Athenaeum — Personal Library</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2.0" />
 </head>
 <body>
   <header class="topbar">
@@ -27,7 +30,13 @@
       <button class="nav-btn" data-view="stats">Ledger &amp; Backup</button>
     </nav>
 
-    <button id="btnAddManual" class="btn btn-gold">+ Add Book</button>
+    <div class="topbar-actions">
+      <button id="btnAuthStatus" class="btn btn-outline btn-sync" title="Cloud Sync Account">
+        <span id="syncDot" class="sync-dot offline"></span>
+        <span id="syncLabel">Sign In to Sync</span>
+      </button>
+      <button id="btnAddManual" class="btn btn-gold">+ Add Book</button>
+    </div>
   </header>
 
   <main class="container">
@@ -173,6 +182,61 @@
       </div>
     </section>
   </main>
+
+  <!-- ==================== MODAL: CLOUD SYNC / ACCOUNT ==================== -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="authModal"></div>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>Cloud Library Sync</h2>
+        <button class="icon-close" data-close="authModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Signed Out View -->
+        <div id="authSignedOutView">
+          <p class="panel-sub">Sign in with the same email &amp; password on your phone and laptop to sync your books, spine photos, and decorations in real time.</p>
+          <div class="auth-tabs">
+            <button type="button" id="tabSignIn" class="auth-tab active">Sign In</button>
+            <button type="button" id="tabSignUp" class="auth-tab">Create Account</button>
+          </div>
+          <form id="authForm">
+            <div class="form-row">
+              <label>Email</label>
+              <input id="authEmail" type="email" class="input-text" placeholder="you@example.com" required />
+            </div>
+            <div class="form-row">
+              <label>Password (min. 6 characters)</label>
+              <input id="authPassword" type="password" class="input-text" minlength="6" placeholder="••••••••" required />
+            </div>
+            <p id="authError" class="auth-error hidden"></p>
+            <button type="submit" id="btnAuthSubmit" class="btn btn-gold full-w">Sign In</button>
+          </form>
+        </div>
+
+        <!-- Signed In View -->
+        <div id="authSignedInView" class="hidden">
+          <p class="panel-sub">Your library is live-syncing to your private cloud account:</p>
+          <div class="signed-in-box">
+            <span class="sync-dot online"></span>
+            <strong id="authUserEmail"></strong>
+          </div>
+
+          <div id="localMigrateBox" class="migrate-box hidden">
+            <p class="panel-sub" style="margin-bottom:0.6rem">
+              Found <strong id="localMigrateCount"></strong> saved locally on this device from before you signed in.
+            </p>
+            <button type="button" id="btnMigrateLocal" class="btn btn-outline full-w">↑ Upload Local Items to Cloud</button>
+          </div>
+          <p id="migrateStatus" class="status-msg"></p>
+
+          <div class="modal-footer">
+            <button type="button" id="btnSignOut" class="btn btn-danger">Sign Out</button>
+            <button type="button" class="btn btn-outline" data-close="authModal">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL: BOOK DETAIL / EDIT ==================== -->
   <div id="bookModal" class="modal hidden" role="dialog" aria-modal="true">
@@ -337,19 +401,16 @@
             <input id="spineFileInput" type="file" accept="image/*" hidden />
           </label>
           <button type="button" id="btnRotateSpine" class="btn btn-outline hidden">↻ Rotate 90°</button>
+          <button type="button" id="btnResetCrop" class="btn btn-outline hidden">Reset Box</button>
         </div>
 
         <div id="cropperWorkspace" class="cropper-workspace hidden">
           <div class="canvas-wrap">
             <canvas id="cropCanvas"></canvas>
           </div>
-          <p class="field-hint">Drag on the image or use the sliders to frame just the book spine.</p>
-          <div class="crop-sliders">
-            <label>Left / Right <input id="cropX" type="range" min="0" max="100" value="35" /></label>
-            <label>Top / Bottom <input id="cropY" type="range" min="0" max="100" value="5" /></label>
-            <label>Spine Width <input id="cropW" type="range" min="5" max="100" value="30" /></label>
-            <label>Spine Height <input id="cropH" type="range" min="15" max="100" value="90" /></label>
-          </div>
+          <p class="field-hint" style="margin-top:0.6rem">
+            Drag each of the 4 gold corners onto your book spine corners to straighten tilted or angled photos. Drag inside the box to reposition it.
+          </p>
         </div>
 
         <div class="modal-footer">
@@ -406,6 +467,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=1.2"></script>
+  <script type="module" src="app.js?v=2.0"></script>
 </body>
 </html>
