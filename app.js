@@ -1491,6 +1491,41 @@ function findCol(headers, exactList, partialList = [], excludeList = []) {
   );
 }
 
+function normalizeDate(raw = "") {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  // ISO-like: 2025-04-12 or 2025/4/12
+  let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  // Slash/dash: MM/DD/YYYY or DD/MM/YYYY (when first part is greater than 12)
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    const month = a > 12 ? b : a;
+    const day = a > 12 ? a : b;
+    return `${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+  // Year only: 2024
+  if (/^\d{4}$/.test(s)) return s;
+  // Text date fallback (e.g., "Jan 12, 2025")
+  if (/[a-z]/i.test(s)) {
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+  }
+  return "";
+}
+
+function resolveStatus(rawShelf = "", dateFinished = "") {
+  const s = String(rawShelf || "").toLowerCase().trim();
+  if (s.includes("did not finish") || s.includes("did-not-finish") || /\bdnf\b/.test(s) || s.includes("abandon")) return "dnf";
+  if (s.includes("currently") || s.includes("reading") || s.includes("in progress")) return "reading";
+  if (s.includes("to-read") || s.includes("to read") || s.includes("want") || s.includes("tbr") || s.includes("unread") || s.includes("wishlist") || s.includes("queue")) return "tbr";
+  if (/\bread\b/.test(s) || s.includes("finished") || s.includes("complete")) return "finished";
+  return dateFinished ? "finished" : "tbr";
+}
+
 function initBackupAndImport() {
   $("csvImportInput").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
@@ -1505,7 +1540,6 @@ function initBackupAndImport() {
       let headers = [];
       let iTitle = -1;
 
-      // Scan the first 10 non-empty rows to skip spreadsheet title/banner rows
       for (let i = 0; i < Math.min(10, rows.length); i++) {
         const candidate = rows[i].map(norm);
         const tIdx = findCol(
@@ -1531,8 +1565,8 @@ function initBackupAndImport() {
       const iAuthor = findCol(headers, ["author", "authors", "writer", "author name"], ["author", "writer"]);
       const iRating = findCol(headers, ["my rating", "rating", "star rating", "stars", "score"], ["my rating", "star rating", "rating"]);
       const iPages = findCol(headers, ["number of pages", "page count", "total pages", "pages", "length"], ["number of pages", "page count", "pages"]);
-      const iShelf = findCol(headers, ["exclusive shelf", "read status", "status", "shelf", "state"], ["exclusive shelf", "read status", "status", "shelf"]);
-      const iReadDate = findCol(headers, ["date read", "last date read", "date finished", "finished date", "completed", "date"], ["date read", "date finished", "finished"]);
+      const iShelf = findCol(headers, ["exclusive shelf", "read status", "reading status", "status", "shelf", "state"], ["exclusive shelf", "read status", "reading status", "status", "shelf"]);
+      const iReadDate = findCol(headers, ["date read", "last date read", "read date", "date finished", "finished date", "year read", "year finished", "completed", "finished"], ["date read", "date finished", "read date", "year read"], ["added", "publish"]);
       const iReview = findCol(headers, ["my review", "review", "notes", "thoughts", "comments"], ["my review", "notes", "review"]);
       const iIsbn13 = findCol(headers, ["isbn13", "isbn 13", "isbn uid"], ["isbn13", "isbn 13"]);
       const iIsbn = iIsbn13 >= 0 ? iIsbn13 : findCol(headers, ["isbn", "isbn10", "isbn 10"], ["isbn"]);
@@ -1542,25 +1576,22 @@ function initBackupAndImport() {
         const line = rows[r];
         const title = line[iTitle];
         if (!title) continue;
-        const rawShelf = (line[iShelf] || "").toLowerCase();
-        const status = rawShelf.includes("currently") || rawShelf === "reading"
-          ? "reading"
-          : rawShelf.includes("to-read") || rawShelf.includes("to read") || rawShelf === "tbr"
-            ? "tbr"
-            : rawShelf.includes("dnf")
-              ? "dnf"
-              : "finished";
-        const isbn = (line[iIsbn] || "").replace(/[^0-9X]/gi, "");
+        const dateFinished = iReadDate >= 0 ? normalizeDate(line[iReadDate]) : "";
+        const status = resolveStatus(iShelf >= 0 ? line[iShelf] : "", dateFinished);
+        const parsedPages = iPages >= 0 ? (parseInt(String(line[iPages] || "").replace(/[^0-9]/g, ""), 10) || 0) : 0;
+        const isbn = iIsbn >= 0 ? String(line[iIsbn] || "").replace(/[^0-9X]/gi, "") : "";
+        const rating = iRating >= 0 ? (parseFloat(String(line[iRating] || "").replace(",", ".")) || 0) : 0;
         const id = uid("csv");
+
         state.books.push({
           id,
           title,
-          author: line[iAuthor] || "Unknown Author",
+          author: (iAuthor >= 0 && line[iAuthor]) || "Unknown Author",
           status,
-          rating: Number(line[iRating]) || 0,
-          currentPage: status === "finished" ? (Number(line[iPages]) || 300) : 0,
-          totalPages: Number(line[iPages]) || 300,
-          dateFinished: (line[iReadDate] || "").replace(/\//g, "-").slice(0, 10),
+          rating,
+          currentPage: status === "finished" ? parsedPages : 0,
+          totalPages: parsedPages,
+          dateFinished,
           isReread: false,
           readCount: 1,
           genres: [],
@@ -1568,16 +1599,18 @@ function initBackupAndImport() {
           loanPerson: "",
           loanDate: "",
           spineColor: hashColor(title),
-          coverUrl: isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg` : "",
+          coverUrl: isbn.length >= 10 ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg` : "",
           spineData: "",
           description: "",
-          notes: line[iReview] || "",
+          notes: (iReview >= 0 && line[iReview]) || "",
           createdAt: Date.now() - r
         });
         state.shelfOrder.push({ type: "book", id });
         added++;
       }
-      $("csvStatus").textContent = `Imported ${added} volumes.`;
+
+      const label = (i) => (i >= 0 ? headers[i] : "none");
+      $("csvStatus").textContent = `Imported ${added} volumes. Mapped — status: ${label(iShelf)}, date: ${label(iReadDate)}, pages: ${label(iPages)}, isbn: ${label(iIsbn)}.`;
       persistState();
     };
     reader.readAsText(file);
@@ -1615,7 +1648,6 @@ function initBackupAndImport() {
     e.target.value = "";
   });
 }
-
 // ==================== OPTIONAL CLOUD SYNC ====================
 async function initCloudSync() {
   $("btnAuthStatus").addEventListener("click", () => openModal("authModal"));
