@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,30 +12,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3.0" />
+  <link rel="stylesheet" href="style.css?v=4.0" />
 </head>
 <body>
   <!-- ==================== TOP BAR ==================== -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand" data-goto="home" style="cursor:pointer">
         <span class="brand-title">Athenaeum</span>
       </div>
 
       <nav class="desktop-nav" aria-label="Primary">
-        <button class="nav-btn active" data-view="shelf">Shelf</button>
+        <button class="nav-btn active" data-view="home">Home</button>
+        <button class="nav-btn" data-view="shelf">Shelf</button>
         <button class="nav-btn" data-view="catalogue">Library</button>
         <button class="nav-btn" data-view="discover">Discover</button>
         <button class="nav-btn" data-view="stats">Ledger</button>
       </nav>
 
       <div class="topbar-actions">
+        <button id="btnThemeToggle" class="icon-pill" title="Switch Light / Dark Mode" aria-label="Toggle Light or Dark Mode">
+          <svg id="iconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <button id="btnAuthStatus" class="sync-pill" title="Cloud Sync Account">
           <span id="syncDot" class="sync-dot offline"></span>
           <span id="syncLabel">Sync</span>
         </button>
         <button id="btnAddManual" class="btn btn-primary btn-add">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>Add</span>
         </button>
       </div>
@@ -43,10 +48,82 @@
   </header>
 
   <main class="container">
-    <!-- ==================== VIEW 1: BOOKSHELF ==================== -->
-    <section id="view-shelf" class="view active">
-      <!-- Editorial Hero Strip: Reading Ring + Currently Reading -->
-      <div class="home-hero">
+    <!-- ==================== VIEW 0: FABLE-STYLE HOME ==================== -->
+    <section id="view-home" class="view active">
+      <!-- Animated Editorial Hero Banner -->
+      <div class="editorial-hero">
+        <div class="hero-copy">
+          <div class="eyebrow" id="homeDateLabel">Your Reading Sanctuary</div>
+          <h1 class="hero-title" id="homeGreeting">Good evening, <em>Reader</em></h1>
+          <p class="hero-sub">Settle in with a chapter, tend to your bookcase, or wander the archives for your next obsession.</p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary" data-goto="shelf">Visit Bookcase</button>
+            <button type="button" class="btn btn-subtle" data-goto="discover">Explore Suggestions</button>
+          </div>
+        </div>
+
+        <!-- Moving Dark Academia Kinetic Graphic -->
+        <div class="hero-art" aria-hidden="true">
+          <svg class="kinetic-scene" viewBox="0 0 280 220" fill="none">
+            <defs>
+              <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/>
+                <stop offset="65%" stop-color="var(--accent)" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Soft breathing aura -->
+            <circle class="anim-breathe" cx="145" cy="110" r="88" fill="url(#orbGlow)"/>
+
+            <!-- Slowly rotating brass astrolabe rings -->
+            <g class="anim-spin-slow" style="transform-origin: 145px 110px;">
+              <circle cx="145" cy="110" r="74" stroke="var(--accent)" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="4 6"/>
+              <circle cx="145" cy="36" r="3" fill="var(--accent-bright)"/>
+              <circle cx="219" cy="110" r="2.2" fill="var(--accent)"/>
+            </g>
+            <g class="anim-spin-reverse" style="transform-origin: 145px 110px;">
+              <ellipse cx="145" cy="110" rx="92" ry="44" transform="rotate(-18 145 110)" stroke="var(--accent)" stroke-opacity="0.22" stroke-width="1"/>
+              <circle cx="62" cy="136" r="2.6" fill="var(--accent-bright)"/>
+            </g>
+
+            <!-- Twinkling stars & crescent -->
+            <g class="anim-twinkle-1">
+              <path d="M52 46 L54 52 L60 54 L54 56 L52 62 L50 56 L44 54 L50 52 Z" fill="var(--accent-bright)" opacity="0.85"/>
+            </g>
+            <g class="anim-twinkle-2">
+              <path d="M236 56 L237.5 60.5 L242 62 L237.5 63.5 L236 68 L234.5 63.5 L230 62 L234.5 60.5 Z" fill="var(--accent-bright)" opacity="0.75"/>
+            </g>
+            <path class="anim-float-alt" d="M220 156 A12 12 0 1 1 208 144 A9.5 9.5 0 1 0 220 156 Z" fill="var(--accent)" opacity="0.72"/>
+
+            <!-- Rising golden dust motes -->
+            <circle class="anim-mote-1" cx="115" cy="145" r="2.2" fill="var(--accent-bright)"/>
+            <circle class="anim-mote-2" cx="168" cy="155" r="1.8" fill="var(--accent-bright)"/>
+            <circle class="anim-mote-3" cx="144" cy="132" r="2" fill="var(--accent)"/>
+
+            <!-- Gently bobbing open leather volume -->
+            <g class="anim-float-book">
+              <!-- Book shadow -->
+              <ellipse cx="145" cy="158" rx="52" ry="7" fill="rgba(0,0,0,0.32)"/>
+              <!-- Leather cover base -->
+              <path d="M88 130 Q116 142 145 138 Q174 142 202 130 L206 138 Q175 151 145 146 Q115 151 84 138 Z" fill="#5e3226"/>
+              <!-- Left pages -->
+              <path d="M92 126 Q118 118 145 132 L145 140 Q118 132 90 134 Z" fill="#efe4d0"/>
+              <path d="M95 119 Q120 112 145 129 L145 134 Q120 120 93 127 Z" fill="#f7efe0"/>
+              <!-- Right pages -->
+              <path d="M198 126 Q172 118 145 132 L145 140 Q172 132 200 134 Z" fill="#e5d7be"/>
+              <path d="M195 119 Q170 112 145 129 L145 134 Q170 120 197 127 Z" fill="#f5ebda"/>
+              <!-- Animated fluttering page -->
+              <path class="anim-page-flutter" d="M145 129 Q158 98 184 106 Q165 116 145 131 Z" fill="#fcf6ea" opacity="0.92"/>
+              <!-- Ribbon bookmark -->
+              <path d="M145 136 L149 162 L145 157 L141 162 Z" fill="#9c3a3a"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bento Row: Goal Ring + Currently Reading -->
+      <div class="home-bento">
         <div class="goal-card">
           <div class="goal-ring-wrap">
             <svg class="goal-ring" viewBox="0 0 88 88">
@@ -61,7 +138,7 @@
           <div class="goal-copy">
             <div class="eyebrow" id="goalYearLabel">2027 Reading Goal</div>
             <div class="goal-stats-inline">
-              <span><strong id="metricPagesYear">0</strong> pages read</span>
+              <span><strong id="metricPagesYear">0</strong> pages</span>
               <span class="dot-sep">·</span>
               <span><strong id="metricTotalBooks">0</strong> volumes</span>
             </div>
@@ -69,15 +146,41 @@
           </div>
         </div>
 
-        <div id="currentlyReadingSection" class="reading-hero hidden">
-          <div class="sub-header">
-            <span class="eyebrow">Currently Reading</span>
+        <div class="reading-hero">
+          <div class="sub-header-row">
+            <span class="eyebrow">Currently on Your Desk</span>
+            <button type="button" class="text-link" data-goto="catalogue">See all →</button>
           </div>
           <div id="currentlyReadingList" class="reading-rail"></div>
         </div>
       </div>
 
-      <!-- Shelf Controls -->
+      <!-- Live Shelf Peek -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <h2 class="editorial-h2 sm">From Your <em>Bookcase</em></h2>
+          <button type="button" class="text-link" data-goto="shelf">Open full shelf →</button>
+        </div>
+        <div class="mini-bookcase-wrap" data-goto="shelf" title="Open your bookcase">
+          <div id="homeShelfPeek" class="mini-shelf-items"></div>
+          <div class="mini-shelf-plank"></div>
+        </div>
+      </div>
+
+      <!-- Curated Suggestions Rail on Home -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <h2 class="editorial-h2 sm">Curated <em>Suggestions</em></h2>
+          <button type="button" class="text-link" data-goto="discover">Browse more →</button>
+        </div>
+        <div id="homeRecsRail" class="recs-rail">
+          <div class="muted-copy sm">Curating volumes for your study...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: BOOKSHELF ==================== -->
+    <section id="view-shelf" class="view">
       <div class="shelf-head">
         <div>
           <h2 class="editorial-h2">Your <em>Bookcase</em></h2>
@@ -101,7 +204,7 @@
         Rearrange mode active — tap ◀ or ▶ above any spine or object to reorder it, or ✕ to remove decor.
       </p>
 
-      <!-- Realistic Wooden Bookcase -->
+      <!-- Seamless Architectural Wooden Bookcase -->
       <div class="bookcase-frame">
         <div class="bookcase-crown"></div>
         <div id="bookcase" class="bookcase"></div>
@@ -152,7 +255,7 @@
     <section id="view-discover" class="view">
       <div class="discover-hero">
         <h2 class="editorial-h2">Search the <em>Archives</em></h2>
-        <p class="muted-copy">Look up any title, author, or ISBN to read its synopsis and add it directly to your shelf.</p>
+        <p class="muted-copy">Search any title, author, or ISBN—or browse curated shelves below.</p>
         <form id="discoverForm" class="discover-form">
           <div class="search-wrap flex-1">
             <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -161,8 +264,30 @@
           <button type="submit" class="btn btn-primary">Search</button>
         </form>
       </div>
-      <div id="discoverStatus" class="status-msg"></div>
-      <div id="discoverResults" class="discover-grid"></div>
+
+      <!-- Search Results Area -->
+      <div id="discoverSearchArea" class="hidden">
+        <div class="section-row-head" style="margin-bottom:0.85rem">
+          <span id="discoverStatus" class="muted-copy" style="margin:0"></span>
+          <button type="button" id="btnClearDiscover" class="text-link">← Back to Suggestions</button>
+        </div>
+        <div id="discoverResults" class="discover-grid"></div>
+      </div>
+
+      <!-- Curated Suggestions Area -->
+      <div id="discoverSuggestionsArea">
+        <div class="chip-scroll" id="discoverMoodChips" style="margin-bottom:1.25rem; justify-content:flex-start;">
+          <button class="chip active" data-subject="dark_academia">Dark Academia</button>
+          <button class="chip" data-subject="classics">Classics</button>
+          <button class="chip" data-subject="gothic_fiction">Gothic</button>
+          <button class="chip" data-subject="fantasy">Atmospheric Fantasy</button>
+          <button class="chip" data-subject="literary_fiction">Literary Fiction</button>
+          <button class="chip" data-subject="mystery_and_detective_stories">Mystery</button>
+          <button class="chip" data-subject="philosophy">Philosophy</button>
+        </div>
+        <div id="discoverSuggestStatus" class="muted-copy sm"></div>
+        <div id="discoverSuggestionsGrid" class="catalogue-grid"></div>
+      </div>
     </section>
 
     <!-- ==================== VIEW 4: LEDGER & BACKUP ==================== -->
@@ -208,9 +333,13 @@
     </section>
   </main>
 
-  <!-- ==================== MOBILE BOTTOM NAV (FABLE-STYLE) ==================== -->
+  <!-- ==================== MOBILE BOTTOM NAV (5 TABS) ==================== -->
   <nav class="mobile-nav" aria-label="Mobile Navigation">
-    <button class="mnav-btn active" data-view="shelf">
+    <button class="mnav-btn active" data-view="home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="mnav-btn" data-view="shelf">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
       <span>Shelf</span>
     </button>
@@ -297,7 +426,7 @@
             <div class="preview-pair">
               <div class="cover-preview-box">
                 <img id="previewCoverImg" alt="Book cover" class="hidden" />
-                <div id="previewCoverPlaceholder" class="cover-placeholder">No Cover</div>
+                <div id="previewCoverPlaceholder" class="cover-placeholder">Auto Cover</div>
               </div>
               <div class="spine-preview-box">
                 <img id="previewSpineImg" alt="Book spine" class="hidden" />
@@ -473,7 +602,7 @@
         <div class="custom-decor-banner">
           <div>
             <strong>Place a real object from your room</strong>
-            <p class="muted-copy sm" style="margin:0.15rem 0 0">Upload a transparent PNG or photo of your own candle, mug, plant, or figurine.</p>
+            <p class="muted-copy sm" style="margin:0.15rem 0 0">Upload a transparent PNG or cutout of your own mug, plant, candle, or figurine.</p>
           </div>
           <label class="btn btn-primary btn-sm file-label">
             + Upload Object
@@ -518,6 +647,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=3.0"></script>
+  <script type="module" src="app.js?v=4.0"></script>
 </body>
 </html>
