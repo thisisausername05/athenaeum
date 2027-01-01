@@ -462,25 +462,82 @@ function renderMarquee() {
   const track1 = $("marqueeTrack1");
   const track2 = $("marqueeTrack2");
 
-  const booksPool = state.books.length >= 4 ? state.books : [...state.books, ...FALLBACK_RECS];
-  const visiblePool = booksPool.slice(0, 8);
-  const sig = visiblePool.map((b) => `${b.id || b.key}:${b.coverUrl || ""}:${b.title}`).join("|");
+  const normalizeTitle = (raw = "") =>
+    String(raw || "")
+      .toLowerCase()
+      .trim()
+      .replace(/\s*:\s+(a\s+novel|a\s+memoir|a\s+story|a\s+thriller|book\s+\d+|vol\.?\s*\d+).*$/i, "")
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, "")
+      .trim()
+      .replace(/^(the|a|an)\s+/i, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+
+  const safeCoverUrl = (url = "") => {
+    if (!url) return "";
+    if (url.includes("covers.openlibrary.org") && !url.includes("default=")) {
+      return url + (url.includes("?") ? "&" : "?") + "default=false";
+    }
+    return url;
+  };
+
+  const shelved = new Set(state.books.map((b) => normalizeTitle(b.title)).filter(Boolean));
+  const candidates = [...FALLBACK_RECS, ...Object.values(ui.discoverCache).flat()];
+  const seen = new Set();
+  const visiblePool = [];
+
+  for (const b of candidates) {
+    const title = String(b.title || "").trim();
+    const key = normalizeTitle(title);
+    const coverUrl = safeCoverUrl(b.coverUrl);
+    if (!key || shelved.has(key) || seen.has(key) || !coverUrl) continue;
+    seen.add(key);
+    visiblePool.push({ ...b, title, coverUrl });
+    if (visiblePool.length >= 8) break;
+  }
+
+  // Pull extra discovery books once if fewer than 8 remain after filtering out your shelf
+  if (visiblePool.length < 8 && !renderMarquee._fetching && !renderMarquee._fetched) {
+    renderMarquee._fetching = true;
+    Promise.all([
+      fetchSubjectBooks("dark_academia"),
+      fetchSubjectBooks("classics")
+    ]).finally(() => {
+      renderMarquee._fetching = false;
+      renderMarquee._fetched = true;
+      renderMarquee();
+    });
+  }
+
+  const sig = visiblePool.map((b) => `${b.key || b.id}:${b.coverUrl}:${b.title}`).join("|");
 
   // Don't rebuild and reset the animation if nothing changed
   if (sig === lastMarqueeSig && track1.children.length) return;
   lastMarqueeSig = sig;
 
   const row1Items = [];
-  visiblePool.forEach((b, i) => {
-    const bg = b.spineColor || hashColor(b.title);
-    const coverHtml = `
-      <div class="mq-book-fallback" style="background:${bg}">${escapeHtml(b.title)}</div>
-      ${b.coverUrl ? `<img src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)}" decoding="async" />` : ""}
-    `;
-    const attr = b.id ? `data-mq-book="${b.id}"` : `data-mq-rec="${i}"`;
-    row1Items.push(`<div class="mq-book" ${attr} title="${escapeHtml(b.title)}">${coverHtml}</div>`);
-    if (i % 3 === 1 && MARQUEE_QUOTES[Math.floor(i / 3)]) {
-      const q = MARQUEE_QUOTES[Math.floor(i / 3)];
+  if (visiblePool.length) {
+    visiblePool.forEach((b, i) => {
+      const bg = b.spineColor || hashColor(b.title);
+      row1Items.push(`
+        <div class="mq-book" data-mq-rec="${i}" title="${escapeHtml(b.title)}">
+          <div class="mq-book-fallback" style="background:${bg}">${escapeHtml(b.title)}</div>
+          <img src="${escapeHtml(b.coverUrl)}" alt="${escapeHtml(b.title)}" decoding="async" />
+        </div>
+      `);
+      if (i % 3 === 1 && MARQUEE_QUOTES[Math.floor(i / 3)]) {
+        const q = MARQUEE_QUOTES[Math.floor(i / 3)];
+        row1Items.push(`
+          <div class="mq-card ${q.tone}">
+            <span class="mq-card-kicker">${q.kicker}</span>
+            <div class="mq-card-quote">${q.quote}</div>
+            <span class="mq-card-meta">— ${q.meta}</span>
+          </div>
+        `);
+      }
+    });
+  } else {
+    MARQUEE_QUOTES.forEach((q) => {
       row1Items.push(`
         <div class="mq-card ${q.tone}">
           <span class="mq-card-kicker">${q.kicker}</span>
@@ -488,37 +545,44 @@ function renderMarquee() {
           <span class="mq-card-meta">— ${q.meta}</span>
         </div>
       `);
-    }
-  });
+    });
+  }
 
   const row1Html = row1Items.join("");
   track1.innerHTML = row1Html + row1Html;
 
-  // Crossfade each cover in smoothly and reveal the marquee once initial covers settle
+  // Crossfade valid covers in; drop cards with missing or 1x1 placeholder images
   const imgs = Array.from(track1.querySelectorAll("img"));
-  const waitList = imgs.slice(0, visiblePool.length).map((img) => new Promise((resolve) => {
-    const done = () => { img.classList.add("is-loaded"); resolve(); };
-    if (img.complete && img.naturalWidth > 0) done();
-    else {
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", resolve, { once: true });
+  const waitList = imgs.map((img, idx) => new Promise((resolve) => {
+    const check = () => {
+      if (img.naturalWidth > 10 && img.naturalHeight > 10) {
+        img.classList.add("is-loaded");
+      } else {
+        img.closest(".mq-book")?.remove();
+      }
+      resolve();
+    };
+    const drop = () => {
+      img.closest(".mq-book")?.remove();
+      resolve();
+    };
+    if (img.complete) {
+      if (img.naturalWidth > 10 && img.naturalHeight > 10) check();
+      else drop();
+    } else {
+      img.addEventListener("load", check, { once: true });
+      img.addEventListener("error", drop, { once: true });
     }
+    if (idx >= visiblePool.length) resolve();
   }));
-  imgs.slice(visiblePool.length).forEach((img) => {
-    if (img.complete && img.naturalWidth > 0) img.classList.add("is-loaded");
-    else img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
-  });
 
   Promise.race([
     Promise.all(waitList),
-    new Promise((r) => setTimeout(r, 280))
+    new Promise((r) => setTimeout(r, 300))
   ]).then(() => {
     requestAnimationFrame(() => showcase.classList.add("is-ready"));
   });
 
-  track1.querySelectorAll("[data-mq-book]").forEach((el) => {
-    el.addEventListener("click", () => openBookModal(el.dataset.mqBook));
-  });
   track1.querySelectorAll("[data-mq-rec]").forEach((el) => {
     el.addEventListener("click", () => {
       const item = visiblePool[Number(el.dataset.mqRec)];
