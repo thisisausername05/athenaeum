@@ -1,6 +1,6 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Dark Academia Book Tracker (v2.0)
-   With Real-Time Firebase Cloud Sync (Phone + PC)
+   THE ATHENAEUM — Personal Library (v3.0)
+   Fable × Dark Academia UI + Realistic Shelf + Cloud Sync
    ========================================================= */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -39,102 +39,216 @@ const DB_VERSION = 1;
 const CURRENT_YEAR = new Date().getFullYear();
 
 const SPINE_PALETTE = [
-  '#4a2525', '#2a3d34', '#2c3347', '#543b24',
-  '#3e2738', '#4f3a2c', '#23332e', '#5e2c26'
+  '#4c2323', '#243a31', '#262e42', '#523821',
+  '#3b2334', '#493527', '#1e302c', '#5a2b24'
 ];
 
-// Cozy Dark Academia SVG Shelf Decorations
+// Studio-lit Realistic Dark Academia Shelf Objects
 const DECOR_CATALOG = {
   candle: {
-    name: 'Wax Candle',
-    width: 46,
-    svg: `<svg width="46" height="104" viewBox="0 0 46 104" fill="none">
-      <ellipse cx="23" cy="99" rx="18" ry="4" fill="#8b6935"/>
-      <rect x="14" y="42" width="18" height="55" rx="3" fill="#e8dcc4"/>
-      <path d="M14 48 Q19 56 23 49 Q27 57 32 47" stroke="#d4c4a4" stroke-width="3" fill="none"/>
-      <line x1="23" y1="36" x2="23" y2="42" stroke="#2b1e16" stroke-width="2"/>
+    name: 'Beeswax Taper',
+    svg: `<svg width="58" height="126" viewBox="0 0 58 126" fill="none">
+      <defs>
+        <radialGradient id="cHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffb84d" stop-opacity="0.52"/>
+          <stop offset="55%" stop-color="#e88a2a" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#e88a2a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#5c421c"/>
+          <stop offset="32%" stop-color="#d6b066"/>
+          <stop offset="55%" stop-color="#f2d694"/>
+          <stop offset="82%" stop-color="#8b662b"/>
+          <stop offset="100%" stop-color="#453013"/>
+        </linearGradient>
+        <linearGradient id="wax" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#b89f78"/>
+          <stop offset="32%" stop-color="#f2e6cf"/>
+          <stop offset="70%" stop-color="#dfd0b2"/>
+          <stop offset="100%" stop-color="#8f7856"/>
+        </linearGradient>
+      </defs>
+      <circle class="candle-halo" cx="29" cy="28" r="27" fill="url(#cHalo)"/>
+      <ellipse cx="29" cy="123" rx="19" ry="3" fill="rgba(0,0,0,0.65)"/>
+      <path d="M12 121 C12 116 19 114 29 114 C39 114 46 116 46 121 C46 123 39 124 29 124 C19 124 12 123 12 121Z" fill="url(#brass)"/>
+      <path d="M25 96 H33 L36 115 H22 Z" fill="url(#brass)"/>
+      <ellipse cx="29" cy="96" rx="11" ry="3" fill="url(#brass)"/>
+      <rect x="22" y="42" width="14" height="54" rx="2.5" fill="url(#wax)"/>
+      <path d="M22 46 Q25 56 27 51 Q30 62 32 49 Q34 55 36 46" stroke="#f5ebd6" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <line x1="29" y1="36" x2="29" y2="42" stroke="#1e1612" stroke-width="1.6"/>
       <g class="candle-flame">
-        <path d="M23 14 C28 24 29 33 23 36 C17 33 18 24 23 14Z" fill="#f5a623"/>
-        <path d="M23 22 C25.5 27 26 32 23 34 C20 32 20.5 27 23 22Z" fill="#fff3c4"/>
+        <path d="M29 15 C34 25 34.5 34 29 37 C23.5 34 24 25 29 15Z" fill="#f59e2d"/>
+        <path d="M29 22 C31.8 28 32 33 29 35.5 C26 33 26.2 28 29 22Z" fill="#fff6d6"/>
       </g>
     </svg>`
   },
   ivy: {
-    name: 'Potted Ivy',
-    width: 68,
-    svg: `<svg width="68" height="118" viewBox="0 0 68 118" fill="none">
-      <path d="M18 76 L24 114 L44 114 L50 76 Z" fill="#8c4f33"/>
-      <rect x="14" y="70" width="40" height="9" rx="3" fill="#a45f3e"/>
-      <path d="M34 70 C30 50 18 42 12 24" stroke="#365942" stroke-width="2.5" fill="none"/>
-      <path d="M34 70 C38 48 48 38 56 22" stroke="#365942" stroke-width="2.5" fill="none"/>
-      <path d="M34 70 C32 54 34 34 34 16" stroke="#2b4a36" stroke-width="2.5" fill="none"/>
-      <ellipse cx="15" cy="36" rx="9" ry="6" transform="rotate(-30 15 36)" fill="#497a58"/>
-      <ellipse cx="22" cy="52" rx="9" ry="6" transform="rotate(-20 22 52)" fill="#3b6649"/>
-      <ellipse cx="52" cy="34" rx="9" ry="6" transform="rotate(30 52 34)" fill="#497a58"/>
-      <ellipse cx="45" cy="52" rx="9" ry="6" transform="rotate(20 45 52)" fill="#3b6649"/>
-      <ellipse cx="34" cy="20" rx="8" ry="10" fill="#528762"/>
-      <ellipse cx="12" cy="22" rx="7" ry="5" transform="rotate(-40 12 22)" fill="#528762"/>
-      <ellipse cx="56" cy="22" rx="7" ry="5" transform="rotate(40 56 22)" fill="#528762"/>
+    name: 'Terracotta Pothos',
+    svg: `<svg width="82" height="122" viewBox="0 0 82 122" fill="none">
+      <defs>
+        <linearGradient id="terra" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#592c1b"/>
+          <stop offset="30%" stop-color="#a85c3d"/>
+          <stop offset="68%" stop-color="#87452b"/>
+          <stop offset="100%" stop-color="#452113"/>
+        </linearGradient>
+        <linearGradient id="leafHi" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#6ca378"/>
+          <stop offset="100%" stop-color="#2c4f37"/>
+        </linearGradient>
+        <linearGradient id="leafLo" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#487554"/>
+          <stop offset="100%" stop-color="#1d3625"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="41" cy="119" rx="22" ry="3.5" fill="rgba(0,0,0,0.68)"/>
+      <path d="M22 76 L28 118 H54 L60 76 Z" fill="url(#terra)"/>
+      <rect x="18" y="69" width="46" height="9" rx="3" fill="url(#terra)"/>
+      <ellipse cx="41" cy="70" rx="20" ry="3" fill="#2b1b12"/>
+      <path d="M41 70 C36 52 24 44 14 26" stroke="#294732" stroke-width="2.2" fill="none"/>
+      <path d="M41 70 C47 50 58 40 68 24" stroke="#294732" stroke-width="2.2" fill="none"/>
+      <path d="M41 70 C40 50 42 34 41 14" stroke="#203b28" stroke-width="2.2" fill="none"/>
+      <path d="M56 72 C65 78 72 90 70 105" stroke="#294732" stroke-width="1.8" fill="none"/>
+      <ellipse cx="22" cy="48" rx="11" ry="7" transform="rotate(-24 22 48)" fill="url(#leafLo)"/>
+      <ellipse cx="59" cy="46" rx="11" ry="7" transform="rotate(24 59 46)" fill="url(#leafLo)"/>
+      <ellipse cx="16" cy="30" rx="10" ry="6.5" transform="rotate(-38 16 30)" fill="url(#leafHi)"/>
+      <ellipse cx="66" cy="28" rx="10" ry="6.5" transform="rotate(36 66 28)" fill="url(#leafHi)"/>
+      <ellipse cx="41" cy="22" rx="9" ry="12" fill="url(#leafHi)"/>
+      <ellipse cx="32" cy="36" rx="9" ry="6.5" transform="rotate(-14 32 36)" fill="url(#leafHi)"/>
+      <ellipse cx="51" cy="35" rx="9" ry="6.5" transform="rotate(14 51 35)" fill="url(#leafHi)"/>
+      <ellipse cx="69" cy="92" rx="7" ry="5" transform="rotate(42 69 92)" fill="url(#leafHi)"/>
+      <ellipse cx="68" cy="106" rx="6" ry="4.5" transform="rotate(20 68 106)" fill="url(#leafLo)"/>
+    </svg>`
+  },
+  stack: {
+    name: 'Stacked Volumes',
+    svg: `<svg width="112" height="72" viewBox="0 0 112 72" fill="none">
+      <defs>
+        <linearGradient id="bk1" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#6b3430"/><stop offset="50%" stop-color="#4e2320"/><stop offset="100%" stop-color="#2e1311"/>
+        </linearGradient>
+        <linearGradient id="bk2" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#365244"/><stop offset="50%" stop-color="#24382e"/><stop offset="100%" stop-color="#15241d"/>
+        </linearGradient>
+        <linearGradient id="bk3" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#5e4934"/><stop offset="50%" stop-color="#423222"/><stop offset="100%" stop-color="#291e14"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="56" cy="69" rx="52" ry="3" fill="rgba(0,0,0,0.72)"/>
+      <!-- Bottom large book -->
+      <rect x="6" y="48" width="100" height="20" rx="3" fill="url(#bk1)"/>
+      <rect x="18" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
+      <rect x="92" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
+      <!-- Middle book -->
+      <rect x="13" y="29" width="88" height="19" rx="3" fill="url(#bk2)"/>
+      <rect x="26" y="29" width="2" height="19" fill="rgba(226,192,128,0.45)"/>
+      <rect x="86" y="29" width="2" height="19" fill="rgba(226,192,128,0.45)"/>
+      <rect x="44" y="36" width="26" height="4" rx="1" fill="rgba(235,215,175,0.35)"/>
+      <!-- Top book -->
+      <rect x="20" y="13" width="74" height="16" rx="2.5" fill="url(#bk3)"/>
+      <rect x="30" y="13" width="1.5" height="16" fill="rgba(226,192,128,0.5)"/>
+      <rect x="82" y="13" width="1.5" height="16" fill="rgba(226,192,128,0.5)"/>
+    </svg>`
+  },
+  apothecary: {
+    name: 'Amber Apothecary',
+    svg: `<svg width="56" height="118" viewBox="0 0 56 118" fill="none">
+      <defs>
+        <linearGradient id="amberG" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#3b1b08"/>
+          <stop offset="28%" stop-color="#a85619"/>
+          <stop offset="52%" stop-color="#d47b2a"/>
+          <stop offset="82%" stop-color="#6b320d"/>
+          <stop offset="100%" stop-color="#2b1204"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="28" cy="115" rx="18" ry="3" fill="rgba(0,0,0,0.68)"/>
+      <!-- Dried botanical stem -->
+      <path d="M28 56 C27 36 22 22 17 10" stroke="#7d6448" stroke-width="1.4" fill="none"/>
+      <path d="M28 56 C30 38 35 26 40 14" stroke="#7d6448" stroke-width="1.4" fill="none"/>
+      <ellipse cx="17" cy="12" rx="4" ry="7" transform="rotate(-18 17 12)" fill="#c9b18b" opacity="0.85"/>
+      <ellipse cx="21" cy="24" rx="3.5" ry="6" transform="rotate(-24 21 24)" fill="#b89d76" opacity="0.8"/>
+      <ellipse cx="39" cy="16" rx="4" ry="6.5" transform="rotate(20 39 16)" fill="#c9b18b" opacity="0.85"/>
+      <ellipse cx="34" cy="28" rx="3.5" ry="5.5" transform="rotate(24 34 28)" fill="#b89d76" opacity="0.8"/>
+      <!-- Bottle -->
+      <path d="M22 50 H34 V62 C41 66 44 72 44 80 V112 C44 114 42 115 39 115 H17 C14 115 12 114 12 112 V80 C12 72 15 66 22 62 Z" fill="url(#amberG)"/>
+      <rect x="20" y="46" width="16" height="5" rx="2" fill="#8c4514"/>
+      <!-- Vintage paper label -->
+      <rect x="16" y="80" width="24" height="20" rx="1.5" fill="#e8dcc4" opacity="0.86"/>
+      <line x1="20" y1="86" x2="36" y2="86" stroke="#473525" stroke-width="1.2"/>
+      <line x1="22" y1="91" x2="34" y2="91" stroke="#6b5642" stroke-width="1"/>
+      <line x1="24" y1="95" x2="32" y2="95" stroke="#6b5642" stroke-width="0.9"/>
+      <!-- Glass highlight -->
+      <rect x="17" y="72" width="3" height="36" rx="1.5" fill="rgba(255,235,200,0.28)"/>
     </svg>`
   },
   teacups: {
-    name: 'Stacked Teacups',
-    width: 62,
-    svg: `<svg width="62" height="82" viewBox="0 0 62 82" fill="none">
-      <ellipse cx="31" cy="77" rx="26" ry="4" fill="#d8cbb8"/>
-      <path d="M13 54 H49 L44 75 H18 Z" fill="#efe4d2"/>
-      <path d="M48 58 C55 58 55 70 46 70" stroke="#c8a25a" stroke-width="3" fill="none"/>
-      <rect x="14" y="57" width="34" height="3" fill="#c8a25a"/>
-      <ellipse cx="31" cy="52" rx="22" ry="3.5" fill="#d8cbb8"/>
-      <path d="M17 32 H45 L41 50 H21 Z" fill="#e5d7c1"/>
-      <path d="M44 35 C50 35 50 45 43 45" stroke="#c8a25a" stroke-width="2.5" fill="none"/>
-      <rect x="18" y="35" width="26" height="2.5" fill="#7a2e2e"/>
+    name: 'Porcelain Espresso',
+    svg: `<svg width="68" height="74" viewBox="0 0 68 74" fill="none">
+      <defs>
+        <linearGradient id="porc" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#a89c8a"/>
+          <stop offset="32%" stop-color="#f7f0e4"/>
+          <stop offset="72%" stop-color="#dfd4c0"/>
+          <stop offset="100%" stop-color="#8c8070"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="32" cy="71" rx="27" ry="3" fill="rgba(0,0,0,0.65)"/>
+      <!-- Soft steam wisps -->
+      <path d="M26 24 C24 18 29 14 27 8" stroke="rgba(255,245,230,0.28)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      <path d="M36 22 C38 16 33 12 35 6" stroke="rgba(255,245,230,0.22)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      <!-- Saucer -->
+      <ellipse cx="32" cy="67" rx="26" ry="4.5" fill="url(#porc)"/>
+      <!-- Handle -->
+      <path d="M49 38 C59 38 59 56 47 56" stroke="#d9ccb8" stroke-width="3.5" fill="none"/>
+      <!-- Cup -->
+      <path d="M13 33 H51 L46 65 C46 67 18 67 18 65 Z" fill="url(#porc)"/>
+      <rect x="14" y="36" width="36" height="2" fill="#c8a25a"/>
+      <ellipse cx="32" cy="33" rx="19" ry="3" fill="#2e1b12"/>
     </svg>`
   },
   hourglass: {
-    name: 'Antique Hourglass',
-    width: 54,
-    svg: `<svg width="54" height="114" viewBox="0 0 54 114" fill="none">
-      <rect x="7" y="14" width="40" height="7" rx="2" fill="#b89048"/>
-      <rect x="7" y="102" width="40" height="7" rx="2" fill="#b89048"/>
-      <line x1="12" y1="21" x2="12" y2="102" stroke="#8a6830" stroke-width="2.5"/>
-      <line x1="42" y1="21" x2="42" y2="102" stroke="#8a6830" stroke-width="2.5"/>
-      <path d="M15 21 H39 C39 46 28 54 27 61 C26 54 15 46 15 21 Z" fill="rgba(235,240,245,0.16)" stroke="#c8a25a" stroke-width="1.5"/>
-      <path d="M15 102 H39 C39 77 28 69 27 62 C26 69 15 77 15 102 Z" fill="rgba(235,240,245,0.16)" stroke="#c8a25a" stroke-width="1.5"/>
-      <path d="M19 37 H35 C33 48 28 54 27 59 C26 54 21 48 19 37 Z" fill="#d9b97e"/>
-      <path d="M17 100 H37 L27 83 Z" fill="#d9b97e"/>
+    name: 'Brass Hourglass',
+    svg: `<svg width="56" height="114" viewBox="0 0 56 114" fill="none">
+      <defs>
+        <linearGradient id="hgBrass" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#573e1a"/><stop offset="35%" stop-color="#deb86f"/><stop offset="75%" stop-color="#967032"/><stop offset="100%" stop-color="#452f12"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="28" cy="111" rx="21" ry="3" fill="rgba(0,0,0,0.68)"/>
+      <rect x="8" y="14" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
+      <rect x="8" y="102" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
+      <rect x="12" y="21" width="2.8" height="81" fill="url(#hgBrass)"/>
+      <rect x="41.2" y="21" width="2.8" height="81" fill="url(#hgBrass)"/>
+      <path d="M16 21 H40 C40 46 29 54 28 61 C27 54 16 46 16 21 Z" fill="rgba(235,245,255,0.12)" stroke="rgba(240,220,185,0.45)" stroke-width="1.2"/>
+      <path d="M16 102 H40 C40 77 29 69 28 62 C27 69 16 77 16 102 Z" fill="rgba(235,245,255,0.12)" stroke="rgba(240,220,185,0.45)" stroke-width="1.2"/>
+      <path d="M20 38 H36 C34 49 29 54 28 59 C27 54 22 49 20 38 Z" fill="#d9ba82"/>
+      <path d="M18 100 H38 L28 84 Z" fill="#d9ba82"/>
+      <line x1="28" y1="60" x2="28" y2="85" stroke="#e8cf9b" stroke-width="1" stroke-dasharray="2 2"/>
+      <path d="M20 26 C20 38 23 44 25 48" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-linecap="round"/>
     </svg>`
   },
   globe: {
-    name: 'Vintage Globe',
-    width: 72,
-    svg: `<svg width="72" height="116" viewBox="0 0 72 116" fill="none">
-      <ellipse cx="36" cy="110" rx="18" ry="4" fill="#6b4423"/>
-      <rect x="33" y="88" width="6" height="21" fill="#8b6935"/>
-      <path d="M22 22 A30 30 0 1 1 22 82" stroke="#c8a25a" stroke-width="3" fill="none"/>
-      <circle cx="36" cy="52" r="24" fill="#3a5248" stroke="#c8a25a" stroke-width="1.5"/>
-      <path d="M22 44 Q32 36 42 46 Q48 54 38 64 Q26 62 22 44Z" fill="#c7ad78" opacity="0.85"/>
-      <path d="M44 36 Q52 40 54 50 Q48 52 44 44Z" fill="#c7ad78" opacity="0.75"/>
-    </svg>`
-  },
-  bookend: {
-    name: 'Brass Bookend',
-    width: 44,
-    svg: `<svg width="44" height="110" viewBox="0 0 44 110" fill="none">
-      <rect x="4" y="98" width="36" height="8" rx="2" fill="#9c7838"/>
-      <path d="M10 98 V28 C10 18 32 18 32 36 V98 Z" fill="#c8a25a"/>
-      <circle cx="21" cy="48" r="7" fill="#472c1d"/>
-      <rect x="14" y="66" width="14" height="24" rx="2" fill="#8b6935"/>
-    </svg>`
-  },
-  quill: {
-    name: 'Inkwell & Quill',
-    width: 58,
-    svg: `<svg width="58" height="106" viewBox="0 0 58 106" fill="none">
-      <rect x="14" y="76" width="24" height="26" rx="4" fill="#232026" stroke="#8a6830" stroke-width="1.5"/>
-      <rect x="19" y="68" width="14" height="8" rx="2" fill="#c8a25a"/>
-      <path d="M26 70 C30 48 42 26 52 12 C40 16 28 32 24 54" fill="#efe4d2"/>
-      <line x1="25" y1="72" x2="50" y2="14" stroke="#b89b6a" stroke-width="1.8"/>
+    name: 'Antique Globe',
+    svg: `<svg width="78" height="118" viewBox="0 0 78 118" fill="none">
+      <defs>
+        <radialGradient id="gSphere" cx="35%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#58786a"/>
+          <stop offset="60%" stop-color="#2c4239"/>
+          <stop offset="100%" stop-color="#14211c"/>
+        </radialGradient>
+        <linearGradient id="gWood" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#2b170c"/><stop offset="40%" stop-color="#6b3e24"/><stop offset="100%" stop-color="#211108"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="39" cy="115" rx="20" ry="3.2" fill="rgba(0,0,0,0.7)"/>
+      <path d="M21 113 C21 107 28 105 39 105 C50 105 57 107 57 113 Z" fill="url(#gWood)"/>
+      <rect x="35.5" y="88" width="7" height="19" fill="url(#gWood)"/>
+      <path d="M24 20 A31 31 0 1 1 24 82" stroke="#c8a25a" stroke-width="3.2" fill="none"/>
+      <circle cx="39" cy="51" r="25" fill="url(#gSphere)" stroke="rgba(202,164,106,0.5)" stroke-width="1.2"/>
+      <path d="M24 44 Q34 34 45 45 Q51 54 41 64 Q28 62 24 44Z" fill="#c7ad78" opacity="0.72"/>
+      <path d="M47 35 Q55 39 58 49 Q52 52 47 44Z" fill="#c7ad78" opacity="0.65"/>
+      <circle cx="31" cy="40" r="9" fill="rgba(255,248,230,0.1)"/>
     </svg>`
   }
 };
@@ -151,11 +265,13 @@ function defaultCropCorners() {
 // App State
 const state = {
   user: null,
-  authMode: 'signin', // 'signin' or 'signup'
+  authMode: 'signin',
   unsubs: [],
   books: [],
   decorations: [],
   settings: { yearlyGoal: 24 },
+  shelfFilter: 'all',
+  catStatusFilter: 'all',
   arrangeMode: false,
   currentDiscoverBook: null,
   crop: {
@@ -176,15 +292,9 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const database = e.target.result;
-      if (!database.objectStoreNames.contains('books')) {
-        database.createObjectStore('books', { keyPath: 'id' });
-      }
-      if (!database.objectStoreNames.contains('decorations')) {
-        database.createObjectStore('decorations', { keyPath: 'id' });
-      }
-      if (!database.objectStoreNames.contains('settings')) {
-        database.createObjectStore('settings', { keyPath: 'key' });
-      }
+      if (!database.objectStoreNames.contains('books')) database.createObjectStore('books', { keyPath: 'id' });
+      if (!database.objectStoreNames.contains('decorations')) database.createObjectStore('decorations', { keyPath: 'id' });
+      if (!database.objectStoreNames.contains('settings')) database.createObjectStore('settings', { keyPath: 'key' });
     };
     req.onsuccess = (e) => { db = e.target.result; resolve(db); };
     req.onerror = (e) => reject(e.target.error);
@@ -227,16 +337,14 @@ function dbClear(storeName) {
   });
 }
 
-/* ==================== UNIFIED CLOUD / LOCAL STORAGE LAYER ==================== */
+/* ==================== UNIFIED CLOUD / LOCAL STORAGE ==================== */
 async function saveBookRecord(book) {
   if (state.user) {
     await setDoc(doc(fsDb, 'users', state.user.uid, 'books', book.id), book);
   } else {
     await dbPut('books', book);
     const exists = state.books.some(b => b.id === book.id);
-    state.books = exists
-      ? state.books.map(b => (b.id === book.id ? book : b))
-      : [...state.books, book];
+    state.books = exists ? state.books.map(b => (b.id === book.id ? book : b)) : [...state.books, book];
     renderAll();
   }
 }
@@ -257,9 +365,7 @@ async function saveDecorRecord(decor) {
   } else {
     await dbPut('decorations', decor);
     const exists = state.decorations.some(d => d.id === decor.id);
-    state.decorations = exists
-      ? state.decorations.map(d => (d.id === decor.id ? decor : d))
-      : [...state.decorations, decor];
+    state.decorations = exists ? state.decorations.map(d => (d.id === decor.id ? decor : d)) : [...state.decorations, decor];
     renderBookshelf();
   }
 }
@@ -294,34 +400,22 @@ function startCloudSync(user) {
   clearCloudListeners();
   const uidStr = user.uid;
 
-  const unsubBooks = onSnapshot(
-    collection(fsDb, 'users', uidStr, 'books'),
-    (snap) => {
-      state.books = snap.docs.map(d => d.data());
-      renderAll();
-    },
-    (err) => console.error('Books sync error:', err)
-  );
+  const unsubBooks = onSnapshot(collection(fsDb, 'users', uidStr, 'books'), (snap) => {
+    state.books = snap.docs.map(d => d.data());
+    renderAll();
+  });
 
-  const unsubDecors = onSnapshot(
-    collection(fsDb, 'users', uidStr, 'decorations'),
-    (snap) => {
-      state.decorations = snap.docs.map(d => d.data());
-      renderBookshelf();
-    },
-    (err) => console.error('Decorations sync error:', err)
-  );
+  const unsubDecors = onSnapshot(collection(fsDb, 'users', uidStr, 'decorations'), (snap) => {
+    state.decorations = snap.docs.map(d => d.data());
+    renderBookshelf();
+  });
 
-  const unsubSettings = onSnapshot(
-    doc(fsDb, 'users', uidStr, 'meta', 'settings'),
-    (snap) => {
-      if (snap.exists() && snap.data().yearlyGoal) {
-        state.settings.yearlyGoal = Number(snap.data().yearlyGoal) || 24;
-        renderGoalRibbon();
-      }
-    },
-    (err) => console.error('Settings sync error:', err)
-  );
+  const unsubSettings = onSnapshot(doc(fsDb, 'users', uidStr, 'meta', 'settings'), (snap) => {
+    if (snap.exists() && snap.data().yearlyGoal) {
+      state.settings.yearlyGoal = Number(snap.data().yearlyGoal) || 24;
+      renderGoalRibbon();
+    }
+  });
 
   state.unsubs.push(unsubBooks, unsubDecors, unsubSettings);
 }
@@ -352,7 +446,7 @@ async function checkLocalMigrationBanner() {
   const countEl = document.getElementById('localMigrateCount');
 
   if (localBooks.length > 0 || localDecors.length > 0) {
-    countEl.textContent = `${localBooks.length} book(s) and ${localDecors.length} decoration(s)`;
+    countEl.textContent = `${localBooks.length} book(s) and ${localDecors.length} object(s)`;
     box.classList.remove('hidden');
   } else {
     box.classList.add('hidden');
@@ -362,23 +456,17 @@ async function checkLocalMigrationBanner() {
 async function handleMigrateLocalToCloud() {
   if (!state.user) return;
   const statusEl = document.getElementById('migrateStatus');
-  statusEl.textContent = 'Uploading local items to your cloud library...';
+  statusEl.textContent = 'Uploading to your cloud library...';
 
   try {
     const localBooks = await dbGetAll('books');
     const localDecors = await dbGetAll('decorations');
-
-    for (const b of localBooks) {
-      await setDoc(doc(fsDb, 'users', state.user.uid, 'books', b.id), b);
-    }
-    for (const d of localDecors) {
-      await setDoc(doc(fsDb, 'users', state.user.uid, 'decorations', d.id), d);
-    }
-
+    for (const b of localBooks) await setDoc(doc(fsDb, 'users', state.user.uid, 'books', b.id), b);
+    for (const d of localDecors) await setDoc(doc(fsDb, 'users', state.user.uid, 'decorations', d.id), d);
     await dbClear('books');
     await dbClear('decorations');
     document.getElementById('localMigrateBox').classList.add('hidden');
-    statusEl.textContent = `Uploaded ${localBooks.length} book(s) and ${localDecors.length} decoration(s) to the cloud!`;
+    statusEl.textContent = `Uploaded ${localBooks.length} book(s) and ${localDecors.length} object(s).`;
   } catch (err) {
     statusEl.textContent = 'Upload failed: ' + err.message;
   }
@@ -392,55 +480,40 @@ function updateAuthUI() {
 
   if (state.user) {
     dot.className = 'sync-dot online';
-    label.textContent = 'Cloud Synced';
+    label.textContent = 'Synced';
     signedOutView.classList.add('hidden');
     signedInView.classList.remove('hidden');
     document.getElementById('authUserEmail').textContent = state.user.email;
     checkLocalMigrationBanner();
   } else {
     dot.className = 'sync-dot offline';
-    label.textContent = 'Sign In to Sync';
+    label.textContent = 'Sync';
     signedOutView.classList.remove('hidden');
     signedInView.classList.add('hidden');
   }
 }
 
 function friendlyAuthError(code) {
-  if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Try switching to Sign In.';
-  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-    return 'Incorrect email or password.';
-  }
+  if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Switch to Sign In.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'Incorrect email or password.';
   if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
   if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
-  if (code === 'auth/operation-not-allowed') return 'Email/Password sign-in is not enabled in Firebase Authentication yet.';
   return 'Authentication error (' + code + ').';
 }
 
 /* ==================== HELPERS ==================== */
-function uid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(str = '') {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
-function randomSpineColor() {
-  return SPINE_PALETTE[Math.floor(Math.random() * SPINE_PALETTE.length)];
-}
-
+function randomSpineColor() { return SPINE_PALETTE[Math.floor(Math.random() * SPINE_PALETTE.length)]; }
 function formatStarsText(rating) {
   const r = Number(rating) || 0;
-  if (!r) return 'Unrated';
+  if (!r) return '';
   const full = Math.floor(r);
   const half = r % 1 >= 0.5 ? '½' : '';
-  return '★'.repeat(full) + half + ` (${r.toFixed(1)})`;
+  return '★'.repeat(full) + half;
 }
-
 function nextShelfOrder() {
   const all = [...state.books, ...state.decorations];
   if (!all.length) return 100;
@@ -457,9 +530,8 @@ async function init() {
   onAuthStateChanged(auth, async (user) => {
     state.user = user || null;
     updateAuthUI();
-    if (user) {
-      startCloudSync(user);
-    } else {
+    if (user) startCloudSync(user);
+    else {
       clearCloudListeners();
       await loadLocalData();
     }
@@ -475,18 +547,20 @@ function renderAll() {
 }
 
 /* ==================== NAVIGATION & EVENTS ==================== */
+function switchView(viewName) {
+  document.querySelectorAll('.nav-btn, .mnav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === viewName);
+  });
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${viewName}`).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function bindEvents() {
-  // Navigation tabs
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`view-${btn.dataset.view}`).classList.add('active');
-    });
+  document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-  // Modal close handlers
   document.querySelectorAll('[data-close]').forEach(el => {
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
@@ -508,16 +582,12 @@ function bindEvents() {
     const pass = document.getElementById('authPassword').value;
     const errEl = document.getElementById('authError');
     const btn = document.getElementById('btnAuthSubmit');
-
     errEl.classList.add('hidden');
     btn.disabled = true;
 
     try {
-      if (state.authMode === 'signup') {
-        await createUserWithEmailAndPassword(auth, email, pass);
-      } else {
-        await signInWithEmailAndPassword(auth, email, pass);
-      }
+      if (state.authMode === 'signup') await createUserWithEmailAndPassword(auth, email, pass);
+      else await signInWithEmailAndPassword(auth, email, pass);
       document.getElementById('authPassword').value = '';
     } catch (err) {
       errEl.textContent = friendlyAuthError(err.code || err.message);
@@ -533,19 +603,26 @@ function bindEvents() {
     closeModal('authModal');
   });
 
-  // Add Manual Book
+  // Add Book & Goal
   document.getElementById('btnAddManual').addEventListener('click', () => openBookModal(null));
-
-  // Edit Yearly Goal
   document.getElementById('btnEditGoal').addEventListener('click', async () => {
     const val = prompt(`Set your ${CURRENT_YEAR} reading goal (number of books):`, state.settings.yearlyGoal);
     const num = parseInt(val, 10);
     if (num > 0) await saveYearlyGoal(num);
   });
 
-  // Bookshelf Toolbar
-  document.getElementById('shelfFilterSelect').addEventListener('change', renderBookshelf);
+  // Shelf Filter Chips
+  document.querySelectorAll('[data-shelf-filter]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      state.shelfFilter = chip.dataset.shelfFilter;
+      document.querySelectorAll('[data-shelf-filter]').forEach(c => c.classList.toggle('active', c === chip));
+      renderBookshelf();
+    });
+  });
+
+  // Shelf Decor & Rearrange
   document.getElementById('btnAddDecor').addEventListener('click', () => openModal('decorModal'));
+  document.getElementById('customDecorInput').addEventListener('change', handleCustomDecorUpload);
   document.getElementById('btnArrangeMode').addEventListener('click', () => {
     state.arrangeMode = !state.arrangeMode;
     document.getElementById('btnArrangeMode').classList.toggle('active-toggle', state.arrangeMode);
@@ -554,24 +631,27 @@ function bindEvents() {
   });
 
   // Catalogue Filters
-  ['catSearch', 'catStatusFilter', 'catPossessionFilter', 'catSort'].forEach(id => {
+  document.querySelectorAll('[data-cat-status]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      state.catStatusFilter = chip.dataset.catStatus;
+      document.querySelectorAll('[data-cat-status]').forEach(c => c.classList.toggle('active', c === chip));
+      renderCatalogue();
+    });
+  });
+  ['catSearch', 'catPossessionFilter', 'catSort'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderCatalogue);
     document.getElementById(id).addEventListener('change', renderCatalogue);
   });
 
-  // Book Form Submit & Delete
+  // Book Form
   document.getElementById('bookForm').addEventListener('submit', handleBookSave);
   document.getElementById('btnDeleteBook').addEventListener('click', handleBookDelete);
-
-  // Possession & Re-read
   document.getElementById('bookPossession').addEventListener('change', updatePossessionFields);
   document.getElementById('bookIsReread').addEventListener('change', (e) => {
     const countInput = document.getElementById('bookReadCount');
     if (e.target.checked && Number(countInput.value) < 2) countInput.value = 2;
     if (!e.target.checked) countInput.value = 1;
   });
-
-  // Clear rating
   document.getElementById('btnClearRating').addEventListener('click', () => setStarPickerValue(0));
 
   // Spine Cropper
@@ -593,7 +673,7 @@ function bindEvents() {
   document.getElementById('btnApplyCrop').addEventListener('click', applyCroppedSpine);
   bindCanvasDrag();
 
-  // Discover Search
+  // Discover
   document.getElementById('discoverForm').addEventListener('submit', handleDiscoverSearch);
   document.querySelectorAll('[data-add-status]').forEach(btn => {
     btn.addEventListener('click', () => addDiscoverBook(btn.dataset.addStatus));
@@ -616,7 +696,7 @@ function setAuthMode(mode) {
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-/* ==================== GOAL RIBBON & CURRENTLY READING ==================== */
+/* ==================== GOAL RING & CURRENTLY READING ==================== */
 function getYearlyStats() {
   let booksThisYear = 0;
   let pagesThisYear = 0;
@@ -630,20 +710,23 @@ function getYearlyStats() {
       pagesThisYear += Number(b.currentPage) || 0;
     }
   });
-
   return { booksThisYear, pagesThisYear };
 }
 
 function renderGoalRibbon() {
   const { booksThisYear, pagesThisYear } = getYearlyStats();
   const goal = state.settings.yearlyGoal || 24;
-  const pct = Math.min(100, Math.round((booksThisYear / goal) * 100));
+  const pct = Math.min(1, booksThisYear / goal);
+  const circumference = 2 * Math.PI * 37;
 
-  document.getElementById('goalYearLabel').textContent = `${CURRENT_YEAR} Reading Challenge`;
-  document.getElementById('goalBarFill').style.width = `${pct}%`;
-  document.getElementById('metricBooksYear').textContent = `${booksThisYear} / ${goal}`;
+  document.getElementById('goalYearLabel').textContent = `${CURRENT_YEAR} Reading Goal`;
+  document.getElementById('metricBooksYear').textContent = booksThisYear;
+  document.getElementById('ringGoalOf').textContent = `of ${goal}`;
   document.getElementById('metricPagesYear').textContent = pagesThisYear.toLocaleString();
   document.getElementById('metricTotalBooks').textContent = state.books.length;
+
+  const ring = document.getElementById('goalRingFill');
+  if (ring) ring.style.strokeDashoffset = (circumference * (1 - pct)).toFixed(2);
 }
 
 function renderCurrentlyReading() {
@@ -663,18 +746,18 @@ function renderCurrentlyReading() {
     const pct = Math.round((cur / total) * 100);
     const thumb = b.coverUrl
       ? `<img class="reading-thumb" src="${esc(b.coverUrl)}" alt="" data-open-book="${b.id}" />`
-      : `<div class="reading-thumb" style="background:${esc(b.spineColor || '#4a2525')}" data-open-book="${b.id}"></div>`;
+      : `<div class="reading-thumb" style="background:${esc(b.spineColor || '#4c2323')}" data-open-book="${b.id}"></div>`;
 
     return `
       <div class="reading-card">
         ${thumb}
         <div class="reading-body">
           <div class="reading-title" data-open-book="${b.id}">${esc(b.title)}</div>
-          <div class="reading-meta">${esc(b.author)} · ${pct}% (${cur} / ${total} pp)</div>
+          <div class="reading-meta">${esc(b.author)} · ${pct}%</div>
           <div class="mini-progress"><div style="width:${pct}%"></div></div>
           <div class="reading-quick">
             <input type="number" min="0" max="${total}" value="${cur}" data-page-input="${b.id}" aria-label="Current page" />
-            <button class="btn btn-outline btn-sm" data-save-page="${b.id}">Update</button>
+            <button class="btn btn-subtle btn-sm" data-save-page="${b.id}">Update</button>
           </div>
         </div>
       </div>
@@ -701,10 +784,10 @@ function renderCurrentlyReading() {
   });
 }
 
-/* ==================== VISUAL BOOKSHELF ==================== */
+/* ==================== REALISTIC BOOKSHELF ==================== */
 function renderBookshelf() {
   const bookcase = document.getElementById('bookcase');
-  const filter = document.getElementById('shelfFilterSelect').value;
+  const filter = state.shelfFilter;
 
   const filteredBooks = state.books.filter(b => {
     if (filter === 'all') return true;
@@ -721,7 +804,7 @@ function renderBookshelf() {
     bookcase.innerHTML = `
       <div class="shelf-row">
         <div class="shelf-items">
-          <div class="shelf-empty-note">Your shelf awaits its first volume. Click "+ Add Book" or search in Discover to begin.</div>
+          <div class="shelf-empty-note">Your bookcase awaits its first volume. Tap “+ Add” or search in Discover.</div>
         </div>
       </div>
       <div class="shelf-plank"></div>
@@ -746,6 +829,16 @@ function renderBookshelf() {
         </div>` : '';
 
       if (entry.kind === 'decor') {
+        if (entry.item.customImage) {
+          return `
+            <div class="decor-slot">
+              ${arrangeHtml}
+              <div class="decor-item custom-photo" title="${esc(entry.item.name || 'Custom Object')}">
+                <img src="${entry.item.customImage}" alt="${esc(entry.item.name || 'Shelf object')}" />
+              </div>
+            </div>
+          `;
+        }
         const def = DECOR_CATALOG[entry.item.type] || DECOR_CATALOG.candle;
         return `
           <div class="decor-slot">
@@ -758,7 +851,7 @@ function renderBookshelf() {
       const b = entry.item;
       const pages = Number(b.totalPages) || 280;
       const hash = (b.title || '').length * 13 + (pages % 29);
-      const height = 175 + (hash % 32);
+      const height = 178 + (hash % 34);
       const isAway = b.possession === 'lent' || b.possession === 'borrowed';
 
       if (b.spineData) {
@@ -783,7 +876,7 @@ function renderBookshelf() {
           <div class="book-spine"
                data-open-book="${b.id}"
                title="${esc(b.title)} — ${esc(b.author)}${b.rating ? ' · ' + b.rating + '★' : ''}"
-               style="width:${width}px; height:${height}px; background:${esc(b.spineColor || '#4a2525')};">
+               style="width:${width}px; height:${height}px; background-color:${esc(b.spineColor || '#4c2323')};">
             ${isAway ? '<span class="spine-lent-dot" title="Lent out or borrowed"></span>' : ''}
             <span class="spine-band top"></span>
             <span class="auto-spine-text">${esc(b.title)}</span>
@@ -834,7 +927,7 @@ async function moveShelfItem(kind, id, direction) {
   }
 }
 
-/* ==================== DECORATIONS PICKER ==================== */
+/* ==================== DECOR PICKER + CUSTOM REAL OBJECT UPLOAD ==================== */
 function buildDecorPicker() {
   const grid = document.getElementById('decorPickerGrid');
   grid.innerHTML = Object.entries(DECOR_CATALOG).map(([key, def]) => `
@@ -853,11 +946,48 @@ function buildDecorPicker() {
   });
 }
 
-/* ==================== CATALOGUE VIEW ==================== */
+function handleCustomDecorUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = async () => {
+      // Resize cleanly while preserving PNG/WebP transparency
+      const maxH = 240;
+      const maxW = 220;
+      const scale = Math.min(1, maxH / img.height, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      let dataUrl = canvas.toDataURL('image/webp', 0.85);
+      if (!dataUrl.startsWith('data:image/webp')) {
+        dataUrl = canvas.toDataURL('image/png');
+      }
+
+      const decor = {
+        id: uid(),
+        type: 'custom',
+        name: file.name.replace(/\.[^.]+$/, ''),
+        customImage: dataUrl,
+        shelfOrder: nextShelfOrder()
+      };
+      closeModal('decorModal');
+      await saveDecorRecord(decor);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+/* ==================== CATALOGUE VIEW (COVER-FIRST) ==================== */
 function renderCatalogue() {
   const grid = document.getElementById('catalogueGrid');
   const q = document.getElementById('catSearch').value.trim().toLowerCase();
-  const statusF = document.getElementById('catStatusFilter').value;
+  const statusF = state.catStatusFilter;
   const possF = document.getElementById('catPossessionFilter').value;
   const sortBy = document.getElementById('catSort').value;
 
@@ -880,7 +1010,7 @@ function renderCatalogue() {
   });
 
   if (!list.length) {
-    grid.innerHTML = `<p class="shelf-empty-note">No books match your current filter.</p>`;
+    grid.innerHTML = `<p class="shelf-empty-note" style="grid-column:1/-1">No books match your current filter.</p>`;
     return;
   }
 
@@ -888,32 +1018,28 @@ function renderCatalogue() {
 
   grid.innerHTML = list.map(b => {
     const coverHtml = b.coverUrl
-      ? `<img class="card-cover" src="${esc(b.coverUrl)}" alt="" />`
-      : `<div class="card-cover" style="background:${esc(b.spineColor || '#4a2525')}">${esc(b.title)}</div>`;
+      ? `<img class="card-cover" src="${esc(b.coverUrl)}" alt="" loading="lazy" />`
+      : `<div class="card-cover" style="background-color:${esc(b.spineColor || '#4c2323')}">${esc(b.title)}</div>`;
 
-    let loanBadge = '';
+    let floatPill = `<span class="card-pill-float">${statusLabels[b.status] || b.status}</span>`;
     if (b.possession === 'lent') {
-      loanBadge = `<span class="badge badge-loan">Lent${b.loanPerson ? ': ' + esc(b.loanPerson) : ''}</span>`;
+      floatPill = `<span class="card-pill-float loan">Lent${b.loanPerson ? ' · ' + esc(b.loanPerson) : ''}</span>`;
     } else if (b.possession === 'borrowed') {
-      loanBadge = `<span class="badge badge-loan">Borrowed${b.loanPerson ? ': ' + esc(b.loanPerson) : ''}</span>`;
+      floatPill = `<span class="card-pill-float loan">Borrowed</span>`;
     }
 
-    const rereadBadge = (b.isReread || Number(b.readCount) > 1)
-      ? `<span class="badge badge-reread">Re-read (${b.readCount || 2}×)</span>` : '';
+    const stars = formatStarsText(b.rating);
+    const rereadTag = (b.isReread || Number(b.readCount) > 1) ? ` · ${b.readCount || 2}×` : '';
 
     return `
       <article class="book-card" data-open-book="${b.id}">
-        ${coverHtml}
-        <div class="card-body">
-          <h3 class="card-title">${esc(b.title)}</h3>
-          <p class="card-author">${esc(b.author)}</p>
-          <div class="card-stars">${formatStarsText(b.rating)}</div>
-          <div class="badge-row">
-            <span class="badge badge-${b.status}">${statusLabels[b.status] || b.status}</span>
-            ${rereadBadge}
-            ${loanBadge}
-          </div>
+        <div class="card-cover-wrap">
+          ${coverHtml}
+          ${floatPill}
         </div>
+        <h3 class="card-title">${esc(b.title)}</h3>
+        <p class="card-author">${esc(b.author)}</p>
+        ${stars || rereadTag ? `<div class="card-stars">${stars}${rereadTag}</div>` : ''}
       </article>
     `;
   }).join('');
@@ -935,18 +1061,17 @@ function buildStarPicker() {
       <svg viewBox="0 0 24 24">
         <defs>
           <linearGradient id="halfGrad-${i}">
-            <stop offset="50%" stop-color="#e2c282" />
-            <stop offset="50%" stop-color="#3a2f28" />
+            <stop offset="50%" stop-color="#e0be86" />
+            <stop offset="50%" stop-color="#362d27" />
           </linearGradient>
         </defs>
-        <path class="star-path" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" fill="#3a2f28" />
+        <path class="star-path" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" fill="#362d27" />
       </svg>
       <button type="button" class="star-hit left" data-val="${i - 0.5}" aria-label="${i - 0.5} stars"></button>
       <button type="button" class="star-hit right" data-val="${i}" aria-label="${i} stars"></button>
     `;
     container.appendChild(unit);
   }
-
   container.querySelectorAll('.star-hit').forEach(btn => {
     btn.addEventListener('click', () => setStarPickerValue(Number(btn.dataset.val)));
   });
@@ -960,13 +1085,9 @@ function setStarPickerValue(val) {
   document.querySelectorAll('.star-unit').forEach(unit => {
     const idx = Number(unit.dataset.starIndex);
     const path = unit.querySelector('.star-path');
-    if (num >= idx) {
-      path.setAttribute('fill', '#e2c282');
-    } else if (num >= idx - 0.5) {
-      path.setAttribute('fill', `url(#halfGrad-${idx})`);
-    } else {
-      path.setAttribute('fill', '#3a2f28');
-    }
+    if (num >= idx) path.setAttribute('fill', '#e0be86');
+    else if (num >= idx - 0.5) path.setAttribute('fill', `url(#halfGrad-${idx})`);
+    else path.setAttribute('fill', '#362d27');
   });
 }
 
@@ -1010,14 +1131,14 @@ function updateVisualPreviews() {
 
 function openBookModal(bookId) {
   const book = bookId ? state.books.find(b => b.id === bookId) : null;
-  document.getElementById('bookModalTitle').textContent = book ? 'Edit Volume' : 'Add New Volume';
+  document.getElementById('bookModalTitle').textContent = book ? 'Edit Volume' : 'Add Volume';
   document.getElementById('btnDeleteBook').classList.toggle('hidden', !book);
 
   document.getElementById('bookId').value = book ? book.id : '';
   document.getElementById('bookTitle').value = book ? book.title : '';
   document.getElementById('bookAuthor').value = book ? book.author : '';
   document.getElementById('bookStatus').value = book ? book.status : 'tbr';
-  document.getElementById('bookSpineColor').value = book ? (book.spineColor || '#4a2525') : randomSpineColor();
+  document.getElementById('bookSpineColor').value = book ? (book.spineColor || '#4c2323') : randomSpineColor();
   document.getElementById('bookCurrentPage').value = book ? (book.currentPage || 0) : 0;
   document.getElementById('bookTotalPages').value = book ? (book.totalPages || 300) : 300;
   document.getElementById('bookDateFinished').value = book ? (book.dateFinished || '') : '';
@@ -1160,7 +1281,7 @@ function drawCropCanvas() {
   const ordered = [pts.tl, pts.tr, pts.br, pts.bl];
 
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
   ctx.beginPath();
   ctx.rect(0, 0, canvas.width, canvas.height);
   ctx.moveTo(ordered[0].x, ordered[0].y);
@@ -1170,14 +1291,13 @@ function drawCropCanvas() {
   ctx.restore();
 
   const sf = Math.max(1, canvas.width / 360);
-
   const midTop = { x: (pts.tl.x + pts.tr.x) / 2, y: (pts.tl.y + pts.tr.y) / 2 };
   const midBot = { x: (pts.bl.x + pts.br.x) / 2, y: (pts.bl.y + pts.br.y) / 2 };
   const midLeft = { x: (pts.tl.x + pts.bl.x) / 2, y: (pts.tl.y + pts.bl.y) / 2 };
   const midRight = { x: (pts.tr.x + pts.br.x) / 2, y: (pts.tr.y + pts.br.y) / 2 };
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(226, 194, 130, 0.35)';
+  ctx.strokeStyle = 'rgba(224, 190, 134, 0.35)';
   ctx.lineWidth = 1.2 * sf;
   ctx.setLineDash([5 * sf, 5 * sf]);
   ctx.beginPath();
@@ -1188,7 +1308,7 @@ function drawCropCanvas() {
   ctx.stroke();
   ctx.restore();
 
-  ctx.strokeStyle = '#e2c282';
+  ctx.strokeStyle = '#e0be86';
   ctx.lineWidth = 2.6 * sf;
   ctx.beginPath();
   ctx.moveTo(ordered[0].x, ordered[0].y);
@@ -1196,17 +1316,16 @@ function drawCropCanvas() {
   ctx.closePath();
   ctx.stroke();
 
-  const keys = ['tl', 'tr', 'br', 'bl'];
   const nodeRadius = 9.5 * sf;
-  keys.forEach(key => {
+  ['tl', 'tr', 'br', 'bl'].forEach(key => {
     const p = pts[key];
     const active = state.crop.dragMode === key;
     ctx.beginPath();
     ctx.arc(p.x, p.y, active ? nodeRadius * 1.25 : nodeRadius, 0, Math.PI * 2);
-    ctx.fillStyle = active ? '#fff3c4' : '#e2c282';
+    ctx.fillStyle = active ? '#fff4d4' : '#e0be86';
     ctx.fill();
     ctx.lineWidth = 2.8 * sf;
-    ctx.strokeStyle = '#14110f';
+    ctx.strokeStyle = '#110e0c';
     ctx.stroke();
   });
 }
@@ -1239,10 +1358,7 @@ function hitTestCrop(canvas, px, py) {
     }
   }
   if (closest) return closest;
-
-  if (pointInPolygon(px, py, [pts.tl, pts.tr, pts.br, pts.bl])) {
-    return 'move';
-  }
+  if (pointInPolygon(px, py, [pts.tl, pts.tr, pts.br, pts.bl])) return 'move';
   return null;
 }
 
@@ -1255,11 +1371,7 @@ function bindCanvasDrag() {
     const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
     const pctX = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
     const pctY = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-    return {
-      pctX, pctY,
-      px: (pctX / 100) * canvas.width,
-      py: (pctY / 100) * canvas.height
-    };
+    return { pctX, pctY, px: (pctX / 100) * canvas.width, py: (pctY / 100) * canvas.height };
   };
 
   const onDown = (ev) => {
@@ -1271,16 +1383,13 @@ function bindCanvasDrag() {
     state.crop.dragMode = mode;
     state.crop.startPt = { x: pt.pctX, y: pt.pctY };
     const c = state.crop.corners;
-    state.crop.startCorners = {
-      tl: { ...c.tl }, tr: { ...c.tr }, br: { ...c.br }, bl: { ...c.bl }
-    };
+    state.crop.startCorners = { tl: { ...c.tl }, tr: { ...c.tr }, br: { ...c.br }, bl: { ...c.bl } };
     drawCropCanvas();
   };
 
   const onMove = (ev) => {
     if (!state.crop.img) return;
     const pt = getCoords(ev);
-
     if (!state.crop.dragMode) {
       if (!ev.touches) {
         const hover = hitTestCrop(canvas, pt.px, pt.py);
@@ -1300,7 +1409,6 @@ function bindCanvasDrag() {
       const ys = [sc.tl.y, sc.tr.y, sc.br.y, sc.bl.y];
       dx = Math.max(-Math.min(...xs), Math.min(100 - Math.max(...xs), dx));
       dy = Math.max(-Math.min(...ys), Math.min(100 - Math.max(...ys), dy));
-
       for (const k of ['tl', 'tr', 'br', 'bl']) {
         state.crop.corners[k].x = sc[k].x + dx;
         state.crop.corners[k].y = sc[k].y + dy;
@@ -1329,8 +1437,7 @@ function bindCanvasDrag() {
 function applyCroppedSpine() {
   if (!state.crop.img) return;
   const off = getRotatedOffscreen();
-  const srcW = off.width;
-  const srcH = off.height;
+  const srcW = off.width, srcH = off.height;
   const srcData = off.getContext('2d').getImageData(0, 0, srcW, srcH).data;
 
   const pts = getPixelCorners(srcW, srcH);
@@ -1420,7 +1527,7 @@ async function handleDiscoverSearch(e) {
 
   const status = document.getElementById('discoverStatus');
   const resultsEl = document.getElementById('discoverResults');
-  status.textContent = 'Searching Open Library archives...';
+  status.textContent = 'Searching Open Library...';
   resultsEl.innerHTML = '';
 
   try {
@@ -1429,20 +1536,18 @@ async function handleDiscoverSearch(e) {
     const docs = data.docs || [];
 
     if (!docs.length) {
-      status.textContent = 'No books found. Try a different title, author, or ISBN.';
+      status.textContent = 'No books found. Try another title, author, or ISBN.';
       return;
     }
 
-    status.textContent = `Found ${docs.length} results — click any book to inspect its synopsis & genres.`;
+    status.textContent = `${docs.length} results — tap any volume for synopsis & genres.`;
     resultsEl.innerHTML = docs.map((d, i) => {
-      const cover = d.cover_i
-        ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`
-        : '';
+      const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
       const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
       const year = d.first_publish_year || '';
       return `
         <div class="disc-card" data-disc-idx="${i}">
-          ${cover ? `<img src="${cover}" alt="" loading="lazy" />` : `<div style="width:58px;height:86px;background:#3a2820;border-radius:4px;flex-shrink:0;"></div>`}
+          ${cover ? `<img src="${cover}" alt="" loading="lazy" />` : `<div style="width:58px;height:86px;background:#2a221d;border-radius:6px;flex-shrink:0;"></div>`}
           <div>
             <h4>${esc(d.title)}</h4>
             <p>${esc(author)}</p>
@@ -1455,8 +1560,8 @@ async function handleDiscoverSearch(e) {
     resultsEl.querySelectorAll('[data-disc-idx]').forEach(card => {
       card.addEventListener('click', () => openDiscoverPreview(docs[Number(card.dataset.discIdx)]));
     });
-  } catch (err) {
-    status.textContent = 'Could not reach Open Library. Please check your internet connection and try again.';
+  } catch {
+    status.textContent = 'Could not reach Open Library. Check your connection and try again.';
   }
 }
 
@@ -1482,7 +1587,7 @@ async function openDiscoverPreview(docData) {
   document.getElementById('discCover').src = coverUrl || '';
   document.getElementById('discCover').style.display = coverUrl ? 'block' : 'none';
   document.getElementById('discGenres').innerHTML = subjects.map(s => `<span class="badge">${esc(s)}</span>`).join('');
-  document.getElementById('discSynopsis').textContent = 'Fetching synopsis from the archives...';
+  document.getElementById('discSynopsis').textContent = 'Fetching synopsis...';
 
   openModal('discoverModal');
 
@@ -1499,7 +1604,6 @@ async function openDiscoverPreview(docData) {
         state.currentDiscoverBook.genres = workGenres.join(', ');
         document.getElementById('discGenres').innerHTML = workGenres.map(s => `<span class="badge">${esc(s)}</span>`).join('');
       }
-
       state.currentDiscoverBook.description = desc || 'No synopsis available for this edition.';
       document.getElementById('discSynopsis').textContent = state.currentDiscoverBook.description;
     } catch {
@@ -1543,7 +1647,7 @@ async function addDiscoverBook(status) {
   openBookModal(book.id);
 }
 
-/* ==================== STATS, LOANS & BACKUP ==================== */
+/* ==================== LEDGER, LOANS & BACKUP ==================== */
 function renderStatsView() {
   const finished = state.books.filter(b => b.status === 'finished');
   const reading = state.books.filter(b => b.status === 'reading');
@@ -1556,11 +1660,11 @@ function renderStatsView() {
   const totalPagesAll = finished.reduce((sum, b) => sum + (Number(b.totalPages) || 0), 0);
 
   document.getElementById('statsBreakdown').innerHTML = `
-    <div class="stat-row"><span>Total Books in Catalogue</span><strong>${state.books.length}</strong></div>
+    <div class="stat-row"><span>Total Volumes</span><strong>${state.books.length}</strong></div>
     <div class="stat-row"><span>Finished</span><strong>${finished.length}</strong></div>
     <div class="stat-row"><span>Currently Reading</span><strong>${reading.length}</strong></div>
-    <div class="stat-row"><span>Want to Read (TBR)</span><strong>${tbr.length}</strong></div>
-    <div class="stat-row"><span>Re-read Favorites</span><strong>${rereads.length}</strong></div>
+    <div class="stat-row"><span>Want to Read</span><strong>${tbr.length}</strong></div>
+    <div class="stat-row"><span>Re-reads</span><strong>${rereads.length}</strong></div>
     <div class="stat-row"><span>Average Rating</span><strong>${avgRating} ★</strong></div>
     <div class="stat-row"><span>All-Time Pages Finished</span><strong>${totalPagesAll.toLocaleString()}</strong></div>
   `;
@@ -1568,13 +1672,13 @@ function renderStatsView() {
   const loans = state.books.filter(b => b.possession === 'lent' || b.possession === 'borrowed');
   const loanList = document.getElementById('loanLedgerList');
   if (!loans.length) {
-    loanList.innerHTML = `<p class="panel-sub">All physical books are accounted for on your shelf.</p>`;
+    loanList.innerHTML = `<p class="muted-copy sm" style="margin:0">All physical books are accounted for on your shelf.</p>`;
   } else {
     loanList.innerHTML = loans.map(b => `
       <div class="loan-item" data-open-book="${b.id}">
         <strong>${esc(b.title)}</strong><br/>
-        <span style="color:#f0c27b">${b.possession === 'lent' ? 'Lent to' : 'Borrowed from'}: ${esc(b.loanPerson || 'Unnamed')}</span>
-        ${b.loanDate ? `<span style="color:#a69888"> · ${esc(b.loanDate)}</span>` : ''}
+        <span style="color:#f5c37a">${b.possession === 'lent' ? 'Lent to' : 'Borrowed from'}: ${esc(b.loanPerson || 'Unnamed')}</span>
+        ${b.loanDate ? `<span style="color:#8c7f73"> · ${esc(b.loanDate)}</span>` : ''}
       </div>
     `).join('');
     loanList.querySelectorAll('[data-open-book]').forEach(el => {
@@ -1583,7 +1687,6 @@ function renderStatsView() {
   }
 }
 
-// Goodreads / Generic CSV Import
 function parseCSV(text) {
   const rows = [];
   let row = [], cur = '', inQuotes = false;
@@ -1678,10 +1781,9 @@ async function handleCsvImport(e) {
       await saveBookRecord(book);
       imported++;
     }
-
-    statusEl.textContent = `Imported ${imported} books into your library!`;
-  } catch (err) {
-    statusEl.textContent = 'Could not read CSV file. Please make sure it is a valid CSV.';
+    statusEl.textContent = `Imported ${imported} books into your library.`;
+  } catch {
+    statusEl.textContent = 'Could not read CSV file.';
   }
   e.target.value = '';
 }
@@ -1709,14 +1811,10 @@ async function handleJsonImport(e) {
   try {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.books)) throw new Error('Invalid backup');
-
     for (const b of data.books) await saveBookRecord(b);
     for (const d of (data.decorations || [])) await saveDecorRecord(d);
-    if (data.settings && data.settings.yearlyGoal) {
-      await saveYearlyGoal(Number(data.settings.yearlyGoal));
-    }
-
-    statusEl.textContent = `Restored ${data.books.length} books and ${(data.decorations || []).length} decorations.`;
+    if (data.settings && data.settings.yearlyGoal) await saveYearlyGoal(Number(data.settings.yearlyGoal));
+    statusEl.textContent = `Restored ${data.books.length} books and ${(data.decorations || []).length} objects.`;
   } catch {
     statusEl.textContent = 'Invalid backup file.';
   }
