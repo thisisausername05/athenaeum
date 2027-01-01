@@ -6,12 +6,12 @@
 // Optional: Paste your Firebase Web App config here to enable live cloud sync.
 // Leave apiKey empty to run in fast Local-Only mode.
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "...",
+  appId: "..."
 };
 
 const STORAGE_KEY = "athenaeum_v5_state";
