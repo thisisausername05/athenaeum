@@ -1587,7 +1587,7 @@ function resolveStatus(rawShelf = "", dateFinished = "") {
   if (s.includes("currently") || s.includes("reading") || s.includes("in progress")) return "reading";
   if (s.includes("to-read") || s.includes("to read") || s.includes("want") || s.includes("tbr") || s.includes("unread") || s.includes("wishlist") || s.includes("queue")) return "tbr";
   if (/\bread\b/.test(s) || s.includes("finished") || s.includes("complete")) return "finished";
-  return dateFinished ? "finished" : "tbr";
+  return "finished";
 }
 
 function initBackupAndImport() {
