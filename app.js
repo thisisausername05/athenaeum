@@ -1160,7 +1160,9 @@ function renderCatalogue() {
       ? `<span class="card-pill-float loan">Lent${b.loanPerson ? ` · ${escapeHtml(b.loanPerson)}` : ""}</span>`
       : b.possession === "borrowed"
         ? `<span class="card-pill-float loan">Borrowed</span>`
-        : `<span class="card-pill-float">${statusLabels[b.status] || "Shelved"}</span>`;
+        : b.possession === "given"
+          ? `<span class="card-pill-float loan">Given Away${b.loanPerson ? ` · ${escapeHtml(b.loanPerson)}` : ""}</span>`
+          : `<span class="card-pill-float">${statusLabels[b.status] || "Shelved"}</span>`;
 
     return `
       <article class="book-card" data-cat-book="${b.id}">
@@ -1331,16 +1333,23 @@ function renderStats() {
     <div class="stat-row"><span>Average Rating</span><strong>${avgRating} ★</strong></div>
   `;
 
-  const loans = state.books.filter((b) => b.possession === "lent" || b.possession === "borrowed");
+  const loans = state.books.filter(
+    (b) => b.possession === "lent" || b.possession === "borrowed" || b.possession === "given"
+  );
   const loanEl = $("loanLedgerList");
   if (!loans.length) {
     loanEl.innerHTML = `<p class="muted-copy sm" style="margin:0">All physical copies are accounted for on your shelf.</p>`;
   } else {
+    const labelMap = {
+      lent: "Lent to",
+      borrowed: "Borrowed from",
+      given: "Given away to"
+    };
     loanEl.innerHTML = loans.map((b) => `
       <div class="loan-item" data-loan-book="${b.id}">
         <strong>${escapeHtml(b.title)}</strong><br/>
         <span class="muted-copy sm">
-          ${b.possession === "lent" ? "Lent to" : "Borrowed from"} <strong>${escapeHtml(b.loanPerson || "Unknown")}</strong>
+          ${labelMap[b.possession] || "Tracked with"} <strong>${escapeHtml(b.loanPerson || "Unknown")}</strong>
           ${b.loanDate ? ` · ${b.loanDate}` : ""}
         </span>
       </div>
@@ -1391,10 +1400,15 @@ function setStarRating(val) {
 
 function toggleLoanFields() {
   const p = $("bookPossession").value;
-  const show = p === "lent" || p === "borrowed";
+  const show = p === "lent" || p === "borrowed" || p === "given";
   $("loanPersonWrap").classList.toggle("hidden", !show);
   $("loanDateWrap").classList.toggle("hidden", !show);
-  $("loanPersonLabel").textContent = p === "lent" ? "Lent to" : "Borrowed from";
+  const labels = {
+    lent: "Lent to",
+    borrowed: "Borrowed from",
+    given: "Given away to"
+  };
+  $("loanPersonLabel").textContent = labels[p] || "Person";
 }
 
 function updateBookPreviews(coverUrl, spineData) {
