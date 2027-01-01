@@ -802,6 +802,25 @@ async function loadHomeRecommendations(forceShuffle = false) {
 }
 
 // ==================== BOOKSHELF VIEW ====================
+function getShelfItemWidth(item, bookMap) {
+  if (item.type === "decor") {
+    if (item.customData) return 84;
+    const presetWidths = {
+      candle: 46,
+      plant: 74,
+      mug: 64,
+      hourglass: 58,
+      globe: 78,
+      stack: 104
+    };
+    return presetWidths[item.decorType] || 68;
+  }
+  const b = bookMap.get(item.id);
+  if (!b) return 0;
+  if (b.spineData) return 48;
+  return Math.min(58, Math.max(30, Math.round((Number(b.totalPages) || 300) / 10)));
+}
+
 function renderBookcase() {
   const container = $("bookcase");
   const bookMap = new Map(state.books.map((b) => [b.id, b]));
