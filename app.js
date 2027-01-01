@@ -1,7 +1,7 @@
 /* =========================================================
-   THE ATHENAEUM — Personal Library (v4.0)
-   Fable-Inspired Home + Light/Dark + Seamless Shelf +
-   Auto Web Covers + Discover Suggestions + Firebase Sync
+   THE ATHENAEUM — Personal Library (v5.0)
+   Fable Editorial Light Default + Horizontal Marquee +
+   Personalized Rotating Recs + Persisted Tab + Fixed Decors
    ========================================================= */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -38,13 +38,14 @@ const fsDb = getFirestore(firebaseApp);
 const DB_NAME = 'AthenaeumLibraryDB';
 const DB_VERSION = 1;
 const CURRENT_YEAR = new Date().getFullYear();
+const VALID_VIEWS = ['home', 'shelf', 'catalogue', 'discover', 'stats'];
 
 const SPINE_PALETTE = [
   '#4c2323', '#243a31', '#262e42', '#523821',
   '#3b2334', '#493527', '#1e302c', '#5a2b24'
 ];
 
-// Realistic Study Objects
+// Realistic Study Objects (unique gradient IDs injected per render to prevent hidden-DOM SVG bugs)
 const DECOR_CATALOG = {
   candle: {
     name: 'Beeswax Taper',
@@ -65,7 +66,7 @@ const DECOR_CATALOG = {
         </linearGradient>
       </defs>
       <circle class="candle-halo" cx="29" cy="28" r="27" fill="url(#cHalo)"/>
-      <ellipse cx="29" cy="123" rx="19" ry="3" fill="rgba(0,0,0,0.58)"/>
+      <ellipse cx="29" cy="123" rx="19" ry="3" fill="rgba(0,0,0,0.52)"/>
       <path d="M12 121 C12 116 19 114 29 114 C39 114 46 116 46 121 C46 123 39 124 29 124 C19 124 12 123 12 121Z" fill="url(#brass)"/>
       <path d="M25 96 H33 L36 115 H22 Z" fill="url(#brass)"/>
       <ellipse cx="29" cy="96" rx="11" ry="3" fill="url(#brass)"/>
@@ -93,7 +94,7 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#487554"/><stop offset="100%" stop-color="#1d3625"/>
         </linearGradient>
       </defs>
-      <ellipse cx="41" cy="119" rx="22" ry="3.5" fill="rgba(0,0,0,0.6)"/>
+      <ellipse cx="41" cy="119" rx="22" ry="3.5" fill="rgba(0,0,0,0.52)"/>
       <path d="M22 76 L28 118 H54 L60 76 Z" fill="url(#terra)"/>
       <rect x="18" y="69" width="46" height="9" rx="3" fill="url(#terra)"/>
       <ellipse cx="41" cy="70" rx="20" ry="3" fill="#2b1b12"/>
@@ -126,7 +127,7 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#5e4934"/><stop offset="50%" stop-color="#423222"/><stop offset="100%" stop-color="#291e14"/>
         </linearGradient>
       </defs>
-      <ellipse cx="56" cy="69" rx="52" ry="3" fill="rgba(0,0,0,0.65)"/>
+      <ellipse cx="56" cy="69" rx="52" ry="3" fill="rgba(0,0,0,0.58)"/>
       <rect x="6" y="48" width="100" height="20" rx="3" fill="url(#bk1)"/>
       <rect x="18" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
       <rect x="92" y="48" width="2" height="20" fill="rgba(226,192,128,0.45)"/>
@@ -148,16 +149,16 @@ const DECOR_CATALOG = {
           <stop offset="52%" stop-color="#d47b2a"/><stop offset="82%" stop-color="#6b320d"/><stop offset="100%" stop-color="#2b1204"/>
         </linearGradient>
       </defs>
-      <ellipse cx="28" cy="115" rx="18" ry="3" fill="rgba(0,0,0,0.6)"/>
+      <ellipse cx="28" cy="115" rx="18" ry="3" fill="rgba(0,0,0,0.52)"/>
       <path d="M28 56 C27 36 22 22 17 10" stroke="#7d6448" stroke-width="1.4" fill="none"/>
       <path d="M28 56 C30 38 35 26 40 14" stroke="#7d6448" stroke-width="1.4" fill="none"/>
-      <ellipse cx="17" cy="12" rx="4" ry="7" transform="rotate(-18 17 12)" fill="#c9b18b" opacity="0.85"/>
-      <ellipse cx="21" cy="24" rx="3.5" ry="6" transform="rotate(-24 21 24)" fill="#b89d76" opacity="0.8"/>
-      <ellipse cx="39" cy="16" rx="4" ry="6.5" transform="rotate(20 39 16)" fill="#c9b18b" opacity="0.85"/>
-      <ellipse cx="34" cy="28" rx="3.5" ry="5.5" transform="rotate(24 34 28)" fill="#b89d76" opacity="0.8"/>
+      <ellipse cx="17" cy="12" rx="4" ry="7" transform="rotate(-18 17 12)" fill="#c9b18b" opacity="0.88"/>
+      <ellipse cx="21" cy="24" rx="3.5" ry="6" transform="rotate(-24 21 24)" fill="#b89d76" opacity="0.85"/>
+      <ellipse cx="39" cy="16" rx="4" ry="6.5" transform="rotate(20 39 16)" fill="#c9b18b" opacity="0.88"/>
+      <ellipse cx="34" cy="28" rx="3.5" ry="5.5" transform="rotate(24 34 28)" fill="#b89d76" opacity="0.85"/>
       <path d="M22 50 H34 V62 C41 66 44 72 44 80 V112 C44 114 42 115 39 115 H17 C14 115 12 114 12 112 V80 C12 72 15 66 22 62 Z" fill="url(#amberG)"/>
       <rect x="20" y="46" width="16" height="5" rx="2" fill="#8c4514"/>
-      <rect x="16" y="80" width="24" height="20" rx="1.5" fill="#e8dcc4" opacity="0.86"/>
+      <rect x="16" y="80" width="24" height="20" rx="1.5" fill="#e8dcc4" opacity="0.88"/>
       <line x1="20" y1="86" x2="36" y2="86" stroke="#473525" stroke-width="1.2"/>
       <line x1="22" y1="91" x2="34" y2="91" stroke="#6b5642" stroke-width="1"/>
       <rect x="17" y="72" width="3" height="36" rx="1.5" fill="rgba(255,235,200,0.28)"/>
@@ -172,9 +173,9 @@ const DECOR_CATALOG = {
           <stop offset="72%" stop-color="#dfd4c0"/><stop offset="100%" stop-color="#8c8070"/>
         </linearGradient>
       </defs>
-      <ellipse cx="32" cy="71" rx="27" ry="3" fill="rgba(0,0,0,0.58)"/>
-      <path d="M26 24 C24 18 29 14 27 8" stroke="rgba(255,245,230,0.28)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-      <path d="M36 22 C38 16 33 12 35 6" stroke="rgba(255,245,230,0.22)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      <ellipse cx="32" cy="71" rx="27" ry="3" fill="rgba(0,0,0,0.5)"/>
+      <path d="M26 24 C24 18 29 14 27 8" stroke="rgba(255,245,230,0.34)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      <path d="M36 22 C38 16 33 12 35 6" stroke="rgba(255,245,230,0.26)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
       <ellipse cx="32" cy="67" rx="26" ry="4.5" fill="url(#porc)"/>
       <path d="M49 38 C59 38 59 56 47 56" stroke="#d9ccb8" stroke-width="3.5" fill="none"/>
       <path d="M13 33 H51 L46 65 C46 67 18 67 18 65 Z" fill="url(#porc)"/>
@@ -190,13 +191,13 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#573e1a"/><stop offset="35%" stop-color="#deb86f"/><stop offset="75%" stop-color="#967032"/><stop offset="100%" stop-color="#452f12"/>
         </linearGradient>
       </defs>
-      <ellipse cx="28" cy="111" rx="21" ry="3" fill="rgba(0,0,0,0.6)"/>
+      <ellipse cx="28" cy="111" rx="21" ry="3" fill="rgba(0,0,0,0.52)"/>
       <rect x="8" y="14" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
       <rect x="8" y="102" width="40" height="7" rx="2" fill="url(#hgBrass)"/>
       <rect x="12" y="21" width="2.8" height="81" fill="url(#hgBrass)"/>
       <rect x="41.2" y="21" width="2.8" height="81" fill="url(#hgBrass)"/>
-      <path d="M16 21 H40 C40 46 29 54 28 61 C27 54 16 46 16 21 Z" fill="rgba(235,245,255,0.12)" stroke="rgba(240,220,185,0.45)" stroke-width="1.2"/>
-      <path d="M16 102 H40 C40 77 29 69 28 62 C27 69 16 77 16 102 Z" fill="rgba(235,245,255,0.12)" stroke="rgba(240,220,185,0.45)" stroke-width="1.2"/>
+      <path d="M16 21 H40 C40 46 29 54 28 61 C27 54 16 46 16 21 Z" fill="rgba(235,245,255,0.16)" stroke="rgba(240,220,185,0.55)" stroke-width="1.2"/>
+      <path d="M16 102 H40 C40 77 29 69 28 62 C27 69 16 77 16 102 Z" fill="rgba(235,245,255,0.16)" stroke="rgba(240,220,185,0.55)" stroke-width="1.2"/>
       <path d="M20 38 H36 C34 49 29 54 28 59 C27 54 22 49 20 38 Z" fill="#d9ba82"/>
       <path d="M18 100 H38 L28 84 Z" fill="#d9ba82"/>
       <line x1="28" y1="60" x2="28" y2="85" stroke="#e8cf9b" stroke-width="1" stroke-dasharray="2 2"/>
@@ -213,7 +214,7 @@ const DECOR_CATALOG = {
           <stop offset="0%" stop-color="#2b170c"/><stop offset="40%" stop-color="#6b3e24"/><stop offset="100%" stop-color="#211108"/>
         </linearGradient>
       </defs>
-      <ellipse cx="39" cy="115" rx="20" ry="3.2" fill="rgba(0,0,0,0.62)"/>
+      <ellipse cx="39" cy="115" rx="20" ry="3.2" fill="rgba(0,0,0,0.55)"/>
       <path d="M21 113 C21 107 28 105 39 105 C50 105 57 107 57 113 Z" fill="url(#gWood)"/>
       <rect x="35.5" y="88" width="7" height="19" fill="url(#gWood)"/>
       <path d="M24 20 A31 31 0 1 1 24 82" stroke="#c8a25a" stroke-width="3.2" fill="none"/>
@@ -223,6 +224,15 @@ const DECOR_CATALOG = {
     </svg>`
   }
 };
+
+let decorSvgUid = 0;
+function renderDecorSvg(type) {
+  const def = DECOR_CATALOG[type] || DECOR_CATALOG.candle;
+  const prefix = `dec${++decorSvgUid}_`;
+  return def.svg
+    .replace(/id="([^"]+)"/g, `id="${prefix}$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`);
+}
 
 function defaultCropCorners() {
   return {
@@ -246,7 +256,9 @@ const state = {
   arrangeMode: false,
   currentDiscoverBook: null,
   discoverCache: {},
-  activeSubject: 'dark_academia',
+  activeSubject: 'for_you',
+  shuffleSeed: 0,
+  personalizedItems: [],
   coverBackfillAttempted: new Set(),
   crop: {
     img: null,
@@ -258,11 +270,10 @@ const state = {
   }
 };
 
-/* ==================== LIGHT / DARK THEME ==================== */
+/* ==================== LIGHT (DEFAULT) / DARK THEME ==================== */
 function initTheme() {
   const saved = localStorage.getItem('athenaeum_theme');
-  const preferred = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  applyTheme(preferred);
+  applyTheme(saved === 'dark' ? 'dark' : 'light');
 }
 
 function applyTheme(theme) {
@@ -275,7 +286,31 @@ function applyTheme(theme) {
     moon.classList.toggle('hidden', theme === 'dark');
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4efe6' : '#110e0c');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#faf7f2' : '#120f0d');
+}
+
+/* ==================== PERSIST ACTIVE TAB ACROSS RELOADS ==================== */
+function getInitialView() {
+  const hashView = window.location.hash.replace('#', '').trim();
+  if (VALID_VIEWS.includes(hashView)) return hashView;
+  const saved = localStorage.getItem('athenaeum_active_view');
+  if (VALID_VIEWS.includes(saved)) return saved;
+  return 'home';
+}
+
+function switchView(viewName, scrollTop = true) {
+  if (!VALID_VIEWS.includes(viewName)) viewName = 'home';
+  localStorage.setItem('athenaeum_active_view', viewName);
+  if (window.location.hash !== `#${viewName}`) {
+    history.replaceState(null, '', `#${viewName}`);
+  }
+  document.querySelectorAll('.nav-btn, .mnav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === viewName);
+  });
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById(`view-${viewName}`);
+  if (target) target.classList.add('active');
+  if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /* ==================== LOCAL INDEXEDDB STORAGE ==================== */
@@ -422,6 +457,8 @@ function clearCloudListeners() {
   state.unsubs = [];
 }
 
+let recsLoadedForTaste = false;
+
 function startCloudSync(user) {
   clearCloudListeners();
   const uidStr = user.uid;
@@ -430,6 +467,10 @@ function startCloudSync(user) {
     state.books = snap.docs.map(d => d.data());
     renderAll();
     backfillMissingCovers();
+    if (!recsLoadedForTaste) {
+      recsLoadedForTaste = true;
+      loadPersonalizedRecommendations(false);
+    }
   });
 
   const unsubDecors = onSnapshot(collection(fsDb, 'users', uidStr, 'decorations'), (snap) => {
@@ -466,6 +507,7 @@ async function loadLocalData() {
   }
   renderAll();
   backfillMissingCovers();
+  loadPersonalizedRecommendations(false);
 }
 
 async function checkLocalMigrationBanner() {
@@ -546,19 +588,28 @@ function nextShelfOrder() {
   if (!all.length) return 100;
   return Math.max(...all.map(i => i.shelfOrder || 0)) + 10;
 }
+function getDailyOffset(modulus = 30) {
+  const dayNumber = Math.floor(Date.now() / 86400000);
+  return ((dayNumber * 7) + (state.shuffleSeed * 11)) % modulus;
+}
+function normalizeTitle(t = '') {
+  return String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
 
 /* ==================== INITIALIZATION ==================== */
 async function init() {
   initTheme();
   renderHomeGreeting();
+  switchView(getInitialView(), false);
   await openDB();
   bindEvents();
   buildStarPicker();
   buildDecorPicker();
-  loadDiscoverSubject('dark_academia');
+  renderMarquee();
 
   onAuthStateChanged(auth, async (user) => {
     state.user = user || null;
+    recsLoadedForTaste = false;
     updateAuthUI();
     if (user) startCloudSync(user);
     else {
@@ -571,36 +622,25 @@ async function init() {
 function renderHomeGreeting() {
   const hr = new Date().getHours();
   const part = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  const greetingEl = document.getElementById('homeGreeting');
-  if (greetingEl) greetingEl.innerHTML = `${part}, <em>Reader</em>`;
-
   const dateEl = document.getElementById('homeDateLabel');
   if (dateEl) {
     const formatted = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-    dateEl.textContent = formatted;
+    dateEl.textContent = `${part} · ${formatted}`;
   }
 }
 
 function renderAll() {
   renderGoalRibbon();
   renderCurrentlyReading();
+  renderHomeLists();
   renderHomeShelfPeek();
+  renderMarquee();
   renderBookshelf();
   renderCatalogue();
   renderStatsView();
 }
 
-/* ==================== NAVIGATION & EVENTS ==================== */
-function switchView(viewName) {
-  document.querySelectorAll('.nav-btn, .mnav-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.view === viewName);
-  });
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  const target = document.getElementById(`view-${viewName}`);
-  if (target) target.classList.add('active');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
+/* ==================== EVENTS ==================== */
 function bindEvents() {
   document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
@@ -610,13 +650,18 @@ function bindEvents() {
     el.addEventListener('click', () => switchView(el.dataset.goto));
   });
 
+  window.addEventListener('hashchange', () => {
+    const h = window.location.hash.replace('#', '');
+    if (VALID_VIEWS.includes(h)) switchView(h, false);
+  });
+
   document.querySelectorAll('[data-close]').forEach(el => {
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
 
   // Theme Toggle
   document.getElementById('btnThemeToggle').addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
     applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 
@@ -666,6 +711,19 @@ function bindEvents() {
     if (num > 0) await saveYearlyGoal(num);
   });
 
+  // Shuffle Personalized Recommendations
+  document.getElementById('btnShuffleHomeRecs').addEventListener('click', () => {
+    state.shuffleSeed++;
+    loadPersonalizedRecommendations(true);
+  });
+
+  document.getElementById('btnShuffleDiscover').addEventListener('click', () => {
+    state.shuffleSeed++;
+    delete state.discoverCache[state.activeSubject];
+    if (state.activeSubject === 'for_you') loadPersonalizedRecommendations(true);
+    else loadDiscoverSubject(state.activeSubject);
+  });
+
   // Shelf Filter Chips
   document.querySelectorAll('[data-shelf-filter]').forEach(chip => {
     chip.addEventListener('click', () => {
@@ -688,9 +746,7 @@ function bindEvents() {
   // Catalogue Filters
   document.querySelectorAll('[data-cat-status]').forEach(chip => {
     chip.addEventListener('click', () => {
-      state.catStatusFilter = chip.dataset.catStatus;
-      document.querySelectorAll('[data-cat-status]').forEach(c => c.classList.toggle('active', c === chip));
-      renderCatalogue();
+      setCatalogueStatusFilter(chip.dataset.catStatus);
     });
   });
   ['catSearch', 'catPossessionFilter', 'catSort'].forEach(id => {
@@ -738,7 +794,14 @@ function bindEvents() {
   document.querySelectorAll('[data-subject]').forEach(chip => {
     chip.addEventListener('click', () => {
       document.querySelectorAll('[data-subject]').forEach(c => c.classList.toggle('active', c === chip));
-      loadDiscoverSubject(chip.dataset.subject);
+      const subj = chip.dataset.subject;
+      state.activeSubject = subj;
+      if (subj === 'for_you') {
+        if (state.personalizedItems.length) renderDiscoverSuggestions(state.personalizedItems);
+        else loadPersonalizedRecommendations(false);
+      } else {
+        loadDiscoverSubject(subj);
+      }
     });
   });
   document.querySelectorAll('[data-add-status]').forEach(btn => {
@@ -749,6 +812,12 @@ function bindEvents() {
   document.getElementById('csvImportInput').addEventListener('change', handleCsvImport);
   document.getElementById('btnExportJson').addEventListener('click', handleJsonExport);
   document.getElementById('jsonImportInput').addEventListener('change', handleJsonImport);
+}
+
+function setCatalogueStatusFilter(status) {
+  state.catStatusFilter = status;
+  document.querySelectorAll('[data-cat-status]').forEach(c => c.classList.toggle('active', c.dataset.catStatus === status));
+  renderCatalogue();
 }
 
 function setAuthMode(mode) {
@@ -762,10 +831,114 @@ function setAuthMode(mode) {
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-/* ==================== GOAL RING, CURRENTLY READING & HOME PEEK ==================== */
+/* ==================== FABLE HORIZONTAL MOVING MARQUEE ==================== */
+function renderMarquee() {
+  const track1 = document.getElementById('marqueeTrack1');
+  const track2 = document.getElementById('marqueeTrack2');
+  if (!track1 || !track2) return;
+
+  // Build Row 1: Mix of user's books + personalized recs + editorial cards
+  const userBooks = state.books.slice(0, 6).map(b => ({ kind: 'userBook', book: b }));
+  const recBooks = state.personalizedItems.slice(0, 6).map(d => ({ kind: 'recBook', doc: d }));
+  const combinedBooks = [...userBooks, ...recBooks];
+
+  const editorialCards = [
+    { tone: 'dark-tone', kicker: 'Dark Academia', quote: '“Beauty is terror. Whatever we call beautiful, we quiver before it.”', meta: 'Donna Tartt' },
+    { tone: 'sage-tone', kicker: 'Reading Sanctuary', quote: '“A room without books is like a body without a soul.”', meta: 'Cicero' },
+    { tone: 'burgundy-tone', kicker: 'Your Archive', quote: `${state.books.length} volumes catalogued & synced across devices.`, meta: 'Athenaeum' }
+  ];
+
+  const row1Nodes = [];
+  if (combinedBooks.length) {
+    combinedBooks.forEach((entry, idx) => {
+      if (idx % 3 === 1) {
+        const c = editorialCards[Math.floor(idx / 3) % editorialCards.length];
+        row1Nodes.push(`
+          <div class="mq-card ${c.tone}">
+            <div class="mq-card-kicker">${c.kicker}</div>
+            <div class="mq-card-quote">${c.quote}</div>
+            <div class="mq-card-meta">${c.meta}</div>
+          </div>
+        `);
+      }
+      if (entry.kind === 'userBook') {
+        const b = entry.book;
+        row1Nodes.push(`
+          <div class="mq-book" data-mq-book="${b.id}" title="${esc(b.title)}">
+            ${b.coverUrl
+              ? `<img src="${esc(b.coverUrl)}" alt="${esc(b.title)}" loading="lazy" />`
+              : `<div class="mq-book-fallback" style="background:${esc(b.spineColor || '#4c2323')}">${esc(b.title)}</div>`}
+          </div>
+        `);
+      } else {
+        const d = entry.doc;
+        const cov = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+        row1Nodes.push(`
+          <div class="mq-book" data-mq-rec="${state.personalizedItems.indexOf(d)}" title="${esc(d.title)}">
+            ${cov ? `<img src="${cov}" alt="${esc(d.title)}" loading="lazy" />` : `<div class="mq-book-fallback" style="background:#3a2820">${esc(d.title)}</div>`}
+          </div>
+        `);
+      }
+    });
+  } else {
+    editorialCards.forEach(c => {
+      row1Nodes.push(`
+        <div class="mq-card ${c.tone}">
+          <div class="mq-card-kicker">${c.kicker}</div>
+          <div class="mq-card-quote">${c.quote}</div>
+          <div class="mq-card-meta">${c.meta}</div>
+        </div>
+      `);
+    });
+  }
+
+  // Duplicate for seamless infinite loop
+  const row1Html = row1Nodes.join('');
+  track1.innerHTML = row1Html + row1Html;
+
+  track1.querySelectorAll('[data-mq-book]').forEach(el => {
+    el.addEventListener('click', () => openBookModal(el.dataset.mqBook));
+  });
+  track1.querySelectorAll('[data-mq-rec]').forEach(el => {
+    el.addEventListener('click', () => {
+      const item = state.personalizedItems[Number(el.dataset.mqRec)];
+      if (item) openDiscoverPreview(item);
+    });
+  });
+
+  // Row 2: Moving mood pills that jump straight into Discover categories
+  const moods = [
+    { label: 'Dark Academia', subj: 'dark_academia' },
+    { label: 'Gothic Fiction', subj: 'gothic_fiction' },
+    { label: 'Timeless Classics', subj: 'classics' },
+    { label: 'Atmospheric Fantasy', subj: 'fantasy' },
+    { label: 'Literary Fiction', subj: 'literary_fiction' },
+    { label: 'Candlelit Mystery', subj: 'mystery_and_detective_stories' },
+    { label: 'Philosophy & Essays', subj: 'philosophy' },
+    { label: 'Picked For You', subj: 'for_you' }
+  ];
+  const row2Html = moods.map(m => `
+    <button type="button" class="mq-pill" data-mq-subject="${m.subj}">
+      <span class="mq-pill-dot"></span>${m.label}
+    </button>
+  `).join('');
+  track2.innerHTML = row2Html + row2Html;
+
+  track2.querySelectorAll('[data-mq-subject]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const subj = btn.dataset.mqSubject;
+      switchView('discover');
+      document.querySelectorAll('[data-subject]').forEach(c => c.classList.toggle('active', c.dataset.subject === subj));
+      state.activeSubject = subj;
+      if (subj === 'for_you') renderDiscoverSuggestions(state.personalizedItems);
+      else loadDiscoverSubject(subj);
+    });
+  });
+}
+
+/* ==================== HOME GOAL, CURRENTLY READING, LISTS & PEEK ==================== */
 function getYearlyStats() {
-  let booksThisYear = 0;
-  let pagesThisYear = 0;
+  let booksThisYear = 0, pagesThisYear = 0;
   state.books.forEach(b => {
     const finishYear = b.dateFinished ? new Date(b.dateFinished + 'T00:00:00').getFullYear() : null;
     if (b.status === 'finished' && finishYear === CURRENT_YEAR) {
@@ -820,7 +993,7 @@ function renderCurrentlyReading() {
           <div class="mini-progress"><div style="width:${pct}%"></div></div>
           <div class="reading-quick">
             <input type="number" min="0" max="${total}" value="${cur}" data-page-input="${b.id}" aria-label="Current page" />
-            <button class="btn btn-subtle btn-sm" data-save-page="${b.id}">Update</button>
+            <button class="btn btn-outline btn-sm" data-save-page="${b.id}">Update</button>
           </div>
         </div>
       </div>
@@ -847,6 +1020,42 @@ function renderCurrentlyReading() {
   });
 }
 
+function renderHomeLists() {
+  const grid = document.getElementById('homeListsGrid');
+  if (!grid) return;
+
+  const groups = [
+    { key: 'reading', title: 'Reading', items: state.books.filter(b => b.status === 'reading') },
+    { key: 'tbr', title: 'Want to Read', items: state.books.filter(b => b.status === 'tbr') },
+    { key: 'finished', title: 'Finished', items: state.books.filter(b => b.status === 'finished') },
+    { key: 'reread', title: 'Re-reads', items: state.books.filter(b => b.isReread || Number(b.readCount) > 1) }
+  ];
+
+  grid.innerHTML = groups.map(g => {
+    const stack = g.items.slice(0, 3).map(b =>
+      b.coverUrl
+        ? `<img class="list-mini-cov" src="${esc(b.coverUrl)}" alt="" />`
+        : `<div class="list-mini-cov" style="background:${esc(b.spineColor || '#4c2323')}"></div>`
+    ).join('');
+    return `
+      <div class="list-tile" data-jump-list="${g.key}">
+        <div>
+          <div class="list-tile-title">${g.title}</div>
+          <div class="list-tile-count">${g.items.length} ${g.items.length === 1 ? 'book' : 'books'}</div>
+        </div>
+        <div class="list-mini-stack">${stack}</div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-jump-list]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      setCatalogueStatusFilter(tile.dataset.jumpList);
+      switchView('catalogue');
+    });
+  });
+}
+
 function renderHomeShelfPeek() {
   const peek = document.getElementById('homeShelfPeek');
   if (!peek) return;
@@ -865,8 +1074,7 @@ function renderHomeShelfPeek() {
       if (entry.item.customImage) {
         return `<div class="decor-item custom-photo" style="transform:scale(0.68);transform-origin:bottom center;"><img src="${entry.item.customImage}" alt="" /></div>`;
       }
-      const def = DECOR_CATALOG[entry.item.type] || DECOR_CATALOG.candle;
-      return `<div class="decor-item" style="transform:scale(0.68);transform-origin:bottom center;">${def.svg}</div>`;
+      return `<div class="decor-item" style="transform:scale(0.68);transform-origin:bottom center;">${renderDecorSvg(entry.item.type)}</div>`;
     }
     const b = entry.item;
     const h = 112 + (((b.title || '').length * 11) % 24);
@@ -940,7 +1148,7 @@ function renderBookshelf() {
         return `
           <div class="decor-slot">
             ${arrangeHtml}
-            <div class="decor-item" title="${esc(def.name)}">${def.svg}</div>
+            <div class="decor-item" title="${esc(def.name)}">${renderDecorSvg(entry.item.type)}</div>
           </div>
         `;
       }
@@ -1029,7 +1237,7 @@ function buildDecorPicker() {
   const grid = document.getElementById('decorPickerGrid');
   grid.innerHTML = Object.entries(DECOR_CATALOG).map(([key, def]) => `
     <button type="button" class="decor-choice" data-pick-decor="${key}">
-      <div>${def.svg}</div>
+      <div>${renderDecorSvg(key)}</div>
       <span>${esc(def.name)}</span>
     </button>
   `).join('');
@@ -1076,7 +1284,7 @@ function handleCustomDecorUpload(e) {
   e.target.value = '';
 }
 
-/* ==================== CATALOGUE VIEW (COVER-FIRST) ==================== */
+/* ==================== CATALOGUE VIEW ==================== */
 function renderCatalogue() {
   const grid = document.getElementById('catalogueGrid');
   const q = document.getElementById('catSearch').value.trim().toLowerCase();
@@ -1151,7 +1359,7 @@ function buildStarPicker() {
       <svg viewBox="0 0 24 24">
         <defs>
           <linearGradient id="halfGrad-${i}">
-            <stop offset="50%" stop-color="var(--accent-bright)" />
+            <stop offset="50%" stop-color="var(--accent)" />
             <stop offset="50%" stop-color="var(--star-empty)" />
           </linearGradient>
         </defs>
@@ -1175,7 +1383,7 @@ function setStarPickerValue(val) {
   document.querySelectorAll('.star-unit').forEach(unit => {
     const idx = Number(unit.dataset.starIndex);
     const path = unit.querySelector('.star-path');
-    if (num >= idx) path.setAttribute('fill', 'var(--accent-bright)');
+    if (num >= idx) path.setAttribute('fill', 'var(--accent)');
     else if (num >= idx - 0.5) path.setAttribute('fill', `url(#halfGrad-${idx})`);
     else path.setAttribute('fill', 'var(--star-empty)');
   });
@@ -1260,7 +1468,7 @@ async function handleBookSave(e) {
 
   const title = document.getElementById('bookTitle').value.trim();
   const author = document.getElementById('bookAuthor').value.trim();
-  let coverUrl = document.getElementById('bookCoverUrl').value;
+  const coverUrl = document.getElementById('bookCoverUrl').value;
 
   const book = {
     id: existing ? existing.id : uid(),
@@ -1290,7 +1498,6 @@ async function handleBookSave(e) {
   closeModal('bookModal');
   await saveBookRecord(book);
 
-  // Automatically fetch cover from web if none was set
   if (!book.coverUrl) {
     const autoCover = await fetchWebCoverForBook(title, author);
     await saveBookRecord({ ...book, coverUrl: autoCover, coverChecked: true });
@@ -1607,13 +1814,117 @@ function applyCroppedSpine() {
   closeModal('cropperModal');
 }
 
-/* ==================== DISCOVER SUGGESTIONS & SEARCH ==================== */
+/* ==================== PERSONALIZED & ROTATING RECOMMENDATIONS ==================== */
+function extractTasteProfile() {
+  const favorites = state.books.filter(b => Number(b.rating) >= 4 || b.isReread);
+  const pool = favorites.length ? favorites : state.books;
+
+  const genreCounts = {};
+  const authorCounts = {};
+
+  pool.forEach(b => {
+    if (b.genres) {
+      b.genres.split(',').map(g => g.trim()).filter(g => g.length > 2).forEach(g => {
+        genreCounts[g] = (genreCounts[g] || 0) + (Number(b.rating) >= 4 ? 2 : 1);
+      });
+    }
+    if (b.author && b.author.toLowerCase() !== 'unknown' && b.author.toLowerCase() !== 'unknown author') {
+      const primary = b.author.split(',')[0].trim();
+      authorCounts[primary] = (authorCounts[primary] || 0) + (Number(b.rating) >= 4 ? 2 : 1);
+    }
+  });
+
+  const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  const topAuthors = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  return { topGenres, topAuthors };
+}
+
+async function loadPersonalizedRecommendations(isShuffle = false) {
+  const subtitle = document.getElementById('homeRecsSubtitle');
+  const homeRail = document.getElementById('homeRecsRail');
+  const discStatus = document.getElementById('discoverSuggestStatus');
+
+  if (isShuffle && homeRail) {
+    homeRail.innerHTML = `<div class="muted-copy sm">Shuffling fresh picks for you...</div>`;
+  }
+
+  const ownedTitles = new Set(state.books.map(b => normalizeTitle(b.title)));
+  const { topGenres, topAuthors } = extractTasteProfile();
+  const offset = getDailyOffset(36);
+
+  let url = '';
+  let reasonText = 'Daily rotating picks for your study';
+
+  if (topGenres.length > 0 && (state.shuffleSeed % 2 === 0 || topAuthors.length === 0)) {
+    const pickedGenre = topGenres[(Math.floor(Date.now() / 86400000) + state.shuffleSeed) % Math.min(3, topGenres.length)];
+    reasonText = `Inspired by your love of ${pickedGenre} · refreshes daily`;
+    url = `https://openlibrary.org/search.json?subject=${encodeURIComponent(pickedGenre)}&limit=26&offset=${offset}`;
+  } else if (topAuthors.length > 0) {
+    const pickedAuthor = topAuthors[(Math.floor(Date.now() / 86400000) + state.shuffleSeed) % Math.min(3, topAuthors.length)];
+    reasonText = `More from ${pickedAuthor} & similar voices · refreshes daily`;
+    url = `https://openlibrary.org/search.json?q=${encodeURIComponent(pickedAuthor)}&limit=24&offset=${offset % 12}`;
+  } else {
+    const fallbackMoods = ['dark_academia', 'gothic_fiction', 'classics', 'literary_fiction', 'fantasy'];
+    const mood = fallbackMoods[(Math.floor(Date.now() / 86400000) + state.shuffleSeed) % fallbackMoods.length];
+    reasonText = 'Daily curated picks — rate books 4★+ to personalize further';
+    if (mood === 'dark_academia') {
+      url = `https://openlibrary.org/search.json?q=dark+academia+OR+gothic+university+OR+literary+mystery&limit=26&offset=${offset}`;
+    } else {
+      url = `https://openlibrary.org/subjects/${mood}.json?limit=24&offset=${offset}`;
+    }
+  }
+
+  if (subtitle) subtitle.textContent = reasonText;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    const raw = data.docs || data.works || [];
+
+    const mapped = raw
+      .map(d => ({
+        key: d.key,
+        title: d.title,
+        author_name: d.author_name || (d.authors ? d.authors.map(a => a.name) : ['Unknown Author']),
+        cover_i: d.cover_i || d.cover_id,
+        first_publish_year: d.first_publish_year,
+        number_of_pages_median: d.number_of_pages_median || 320,
+        subject: (d.subject || []).slice(0, 5)
+      }))
+      .filter(d => d.cover_i && !ownedTitles.has(normalizeTitle(d.title)));
+
+    // Deduplicate by title
+    const seen = new Set();
+    const unique = [];
+    for (const item of mapped) {
+      const nt = normalizeTitle(item.title);
+      if (!seen.has(nt)) {
+        seen.add(nt);
+        unique.push(item);
+      }
+      if (unique.length >= 14) break;
+    }
+
+    state.personalizedItems = unique;
+    renderHomeRecs(unique);
+    renderMarquee();
+
+    if (state.activeSubject === 'for_you') {
+      if (discStatus) discStatus.textContent = reasonText;
+      renderDiscoverSuggestions(unique);
+    }
+  } catch {
+    if (subtitle) subtitle.textContent = 'Could not reach Open Library right now.';
+  }
+}
+
 async function loadDiscoverSubject(subject) {
   state.activeSubject = subject;
   const grid = document.getElementById('discoverSuggestionsGrid');
   const status = document.getElementById('discoverSuggestStatus');
 
   if (state.discoverCache[subject]) {
+    status.textContent = 'Refreshes daily · tap Shuffle for a new stack';
     renderDiscoverSuggestions(state.discoverCache[subject]);
     return;
   }
@@ -1621,12 +1932,15 @@ async function loadDiscoverSubject(subject) {
   status.textContent = 'Gathering curated volumes...';
   grid.innerHTML = '';
 
+  const offset = getDailyOffset(40);
+  const ownedTitles = new Set(state.books.map(b => normalizeTitle(b.title)));
+
   try {
     let items = [];
     if (subject === 'dark_academia') {
-      const res = await fetch('https://openlibrary.org/search.json?q=dark+academia+OR+%22the+secret+history%22+OR+%22if+we+were+villains%22+OR+babel+kuang&limit=18');
+      const res = await fetch(`https://openlibrary.org/search.json?q=dark+academia+OR+gothic+boarding+school+OR+oxford+mystery&limit=24&offset=${offset}`);
       const data = await res.json();
-      items = (data.docs || []).filter(d => d.cover_i).slice(0, 14).map(d => ({
+      items = (data.docs || []).filter(d => d.cover_i && !ownedTitles.has(normalizeTitle(d.title))).slice(0, 14).map(d => ({
         key: d.key,
         title: d.title,
         author_name: d.author_name || ['Unknown Author'],
@@ -1636,9 +1950,9 @@ async function loadDiscoverSubject(subject) {
         subject: (d.subject || ['Dark Academia']).slice(0, 5)
       }));
     } else {
-      const res = await fetch(`https://openlibrary.org/subjects/${encodeURIComponent(subject)}.json?limit=18`);
+      const res = await fetch(`https://openlibrary.org/subjects/${encodeURIComponent(subject)}.json?limit=24&offset=${offset}`);
       const data = await res.json();
-      items = (data.works || []).filter(w => w.cover_id).slice(0, 14).map(w => ({
+      items = (data.works || []).filter(w => w.cover_id && !ownedTitles.has(normalizeTitle(w.title))).slice(0, 14).map(w => ({
         key: w.key,
         title: w.title,
         author_name: (w.authors || []).map(a => a.name),
@@ -1650,11 +1964,8 @@ async function loadDiscoverSubject(subject) {
     }
 
     state.discoverCache[subject] = items;
-    status.textContent = '';
+    status.textContent = 'Refreshes daily · tap Shuffle for a new stack';
     renderDiscoverSuggestions(items);
-
-    // Populate Home Curated Suggestions rail on first load
-    if (subject === 'dark_academia') renderHomeRecs(items);
   } catch {
     status.textContent = 'Could not load suggestions right now. Try searching above.';
   }
@@ -1662,8 +1973,8 @@ async function loadDiscoverSubject(subject) {
 
 function renderDiscoverSuggestions(items) {
   const grid = document.getElementById('discoverSuggestionsGrid');
-  if (!items.length) {
-    grid.innerHTML = `<p class="muted-copy" style="grid-column:1/-1">No suggestions found for this mood.</p>`;
+  if (!items || !items.length) {
+    grid.innerHTML = `<p class="muted-copy" style="grid-column:1/-1">No suggestions found right now—tap Shuffle to try another stack.</p>`;
     return;
   }
 
@@ -1688,7 +1999,11 @@ function renderDiscoverSuggestions(items) {
 
 function renderHomeRecs(items) {
   const rail = document.getElementById('homeRecsRail');
-  if (!rail || !items.length) return;
+  if (!rail) return;
+  if (!items || !items.length) {
+    rail.innerHTML = `<div class="muted-copy sm">Tap Shuffle to load fresh picks.</div>`;
+    return;
+  }
 
   rail.innerHTML = items.slice(0, 10).map((d, i) => {
     const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
